@@ -1,17 +1,16 @@
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
-import { getProducts } from "@/data/products";
-
-const headerProductNames = ["Pudina Makhana", "Tandoori Twist", "Cheesy Chaat"];
+import { getShopNavigationProducts } from "@/data/products";
 
 export default async function StorefrontLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const products = await getProducts();
-  const shopProducts = headerProductNames.flatMap((name) => {
-    const product = products.find((item) => item.name === name);
-    return product ? [{ label: product.name, href: `/products/${product.slug}` }] : [];
-  });
+  const products = await getShopNavigationProducts();
+  const shopProducts = products.map((product) => ({
+    id: product.id,
+    label: product.name,
+    href: `/products/${product.slug}`,
+  }));
 
   return (
     <>

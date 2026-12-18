@@ -19,7 +19,7 @@ export function PhaseOnePreview() {
             </div>
 
             <h1 className="font-display text-[clamp(3.65rem,15vw,7.2rem)] leading-[0.76] font-black tracking-[-0.085em] text-primary uppercase sm:text-[clamp(5.2rem,11vw,7.2rem)]">
-              Snack like
+              Snack like{" "}
               <span className="block text-background text-stroke">a bro.</span>
             </h1>
 
@@ -61,7 +61,8 @@ export function PhaseOnePreview() {
         </div>
 
         <div className="relative overflow-hidden border-y border-primary/15 bg-background/85 py-3.5 text-primary backdrop-blur">
-          <div className="marquee flex min-w-max items-center gap-10 text-xs font-black tracking-[0.16em] uppercase">
+          <p className="sr-only">BROS MAKHANA. Pudina first. Snack like a bro.</p>
+          <div aria-hidden="true" className="marquee flex min-w-max items-center gap-10 text-xs font-black tracking-[0.16em] uppercase">
             {Array.from({ length: 8 }, (_, index) => (
               <span key={index} className="flex items-center gap-10">
                 BROS MAKHANA <span className="size-1.5 rounded-full bg-accent" />

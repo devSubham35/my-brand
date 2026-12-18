@@ -28,6 +28,8 @@ export type ProductCardData = {
   stockQuantity: number;
 };
 
+export type ProductNavigationData = Pick<ProductCardData, "id" | "slug" | "name">;
+
 export type ProductDetailData = ProductCardData & {
   ingredients: string[];
   nutrition: (typeof products.$inferSelect)["nutrition"];
@@ -46,6 +48,17 @@ export const getFeaturedProducts = cache(
   async (): Promise<ProductCardData[]> => {
     return db
       .select(productCardSelection)
+      .from(products)
+      .where(and(eq(products.active, true), eq(products.featured, true)))
+      .orderBy(desc(products.stockQuantity), asc(products.name))
+      .limit(3);
+  },
+);
+
+export const getShopNavigationProducts = cache(
+  async (): Promise<ProductNavigationData[]> => {
+    return db
+      .select({ id: products.id, slug: products.slug, name: products.name })
       .from(products)
       .where(and(eq(products.active, true), eq(products.featured, true)))
       .orderBy(desc(products.stockQuantity), asc(products.name))
