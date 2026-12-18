@@ -1,0 +1,2 @@
+DROP INDEX "razorpay_webhook_events_refund_id_idx";--> statement-breakpoint
+CREATE UNIQUE INDEX "razorpay_webhook_events_refund_event_idx" ON "razorpay_webhook_events" USING btree ("event_type","razorpay_refund_id");

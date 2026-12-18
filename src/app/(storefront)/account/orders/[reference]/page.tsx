@@ -1,0 +1,17 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+
+import { OrderStatus } from "@/components/account/order-status";
+import { formatPrice } from "@/lib/format";
+import { getCustomerOrder } from "@/server/customer/account-service";
+import { requireCustomerPage } from "@/server/customer/auth";
+
+export const metadata: Metadata = { title: "Order details", robots: { index: false, follow: false } };
+
+export default async function CustomerOrderPage({ params }: { params: Promise<{ reference: string }> }) {
+  const { reference } = await params;
+  const customer = await requireCustomerPage(`/account/orders/${reference}`);
+  const order = await getCustomerOrder(customer.authUserId, reference);
+  if (!order) notFound();
+  return <div><p className="text-xs font-black uppercase tracking-[0.18em] text-primary/45">Order details</p><h1 className="mt-2 break-all font-mono text-3xl font-black text-primary">{order.reference}</h1><div className="mt-4 flex flex-wrap gap-2"><OrderStatus value={order.status} /><OrderStatus value={order.paymentStatus} /></div><div className="mt-8 grid gap-6 lg:grid-cols-[1fr_22rem]"><section className="rounded-[2rem] border border-primary/10 bg-card p-6 sm:p-8"><h2 className="text-2xl font-black text-primary">Items</h2><div className="mt-6 divide-y divide-primary/10">{order.items.map((item) => <div key={`${item.productName}-${item.unitPricePaise}`} className="flex justify-between gap-4 py-4 first:pt-0"><div><p className="font-black text-primary">{item.productName}</p><p className="mt-1 text-xs text-muted-foreground">{item.quantity} × {formatPrice(item.unitPricePaise)}</p></div><p className="font-black text-primary">{formatPrice(item.lineTotalPaise)}</p></div>)}</div><div className="mt-4 space-y-3 border-t border-primary/10 pt-5 text-sm"><div className="flex justify-between"><span>Subtotal</span><strong>{formatPrice(order.subtotalPaise)}</strong></div><div className="flex justify-between"><span>Shipping</span><strong>{order.shippingPaise ? formatPrice(order.shippingPaise) : "Free"}</strong></div><div className="flex justify-between text-lg text-primary"><strong>Total</strong><strong>{formatPrice(order.totalPaise)}</strong></div></div></section><aside className="space-y-6"><section className="rounded-[2rem] border border-primary/10 bg-card p-6"><h2 className="text-xl font-black text-primary">Delivery</h2><div className="mt-4 text-sm leading-6 text-muted-foreground"><p className="font-bold text-foreground">{order.customerName}</p><p>{order.customerEmail}</p><p>{order.customerPhone}</p><p className="mt-3">{order.shippingAddress.line1}</p>{order.shippingAddress.landmark && <p>Near {order.shippingAddress.landmark}</p>}<p>{order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postalCode}</p><p>{order.shippingAddress.country}</p></div></section><section className="rounded-[2rem] border border-primary/10 bg-card p-6"><h2 className="text-xl font-black text-primary">Timeline</h2><ol className="mt-5 space-y-4">{order.timeline.map((entry, index) => <li key={`${entry.status}-${index}`} className="border-l-2 border-accent pl-4"><p className="text-sm font-black capitalize text-primary">{entry.status.replaceAll("_", " ")}</p><p className="mt-1 text-xs text-muted-foreground">{entry.createdAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })}</p></li>)}</ol></section></aside></div></div>;
+}

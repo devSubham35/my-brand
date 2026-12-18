@@ -1,0 +1,32 @@
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+
+import { ProductCard } from "@/components/products/product-card";
+import { Button } from "@/components/ui/button";
+import type { ProductCardData } from "@/data/products";
+
+export function FlavoursSection({ products }: { products: ProductCardData[] }) {
+  return (
+    <section id="flavours" className="scroll-mt-20 bg-background px-5 py-14 sm:px-8 sm:py-16 lg:px-12">
+      <div className="mx-auto max-w-7xl">
+        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <div>
+            <p className="text-xs font-black uppercase tracking-[0.22em] text-primary/55">Pick your crunch</p>
+            <h2 className="mt-3 max-w-3xl font-display text-5xl leading-[0.9] uppercase tracking-[-0.06em] text-primary sm:text-7xl">Flavours that refuse to whisper.</h2>
+          </div>
+          <Button variant="outline" asChild><Link href="/products">Shop all flavours <ArrowRight className="size-4" /></Link></Button>
+        </div>
+        {products.length > 0 ? (
+          <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {products.map((product, index) => <ProductCard key={product.id} product={product} priority={index === 0} />)}
+          </div>
+        ) : (
+          <div className="mt-8 rounded-[2rem] border border-dashed border-primary/20 p-8 text-center">
+            <p className="text-xl font-black text-primary">Fresh flavours are being packed.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Check back shortly for the first drop.</p>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

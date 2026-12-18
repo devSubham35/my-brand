@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">BROS MAKHANA compact icon</title>
+  <desc id="desc">A bold popped makhana kernel with lime energy rays.</desc>
+  <g fill="none" stroke="#183D2B" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M188 100 160 48" stroke-width="30"/>
+    <path d="M256 78V24" stroke-width="30"/>
+    <path d="m324 100 28-52" stroke-width="30"/>
+  </g>
+  <g fill="none" stroke="#A8D500" stroke-linecap="round">
+    <path d="M188 100 160 48" stroke-width="16"/>
+    <path d="M256 78V24" stroke-width="16"/>
+    <path d="m324 100 28-52" stroke-width="16"/>
+  </g>
+  <path d="M256 91c104 0 180 74 180 176 0 119-79 201-180 201S76 386 76 267C76 165 152 91 256 91Z" fill="#183D2B"/>
+  <path d="M256 119c87 0 150 61 150 148 0 101-64 171-150 171s-150-70-150-171c0-87 63-148 150-148Z" fill="#F7F7EF"/>
+  <path d="M256 146c49 0 84 34 84 82 0 57-36 96-84 96s-84-39-84-96c0-48 35-82 84-82Z" fill="#D9F27A" opacity=".42"/>
+  <path d="M211 180c17-18 38-27 63-24M184 252c18-10 38-12 57-5M272 347c26 4 50-2 70-19" fill="none" stroke="#D7C8A5" stroke-width="12" stroke-linecap="round"/>
+  <g fill="#8A4B1F">
+    <circle cx="211" cy="205" r="12"/><circle cx="308" cy="198" r="9"/>
+    <circle cx="329" cy="277" r="14"/><circle cx="201" cy="305" r="10"/>
+    <circle cx="265" cy="376" r="12"/>
+  </g>
+  <path d="M140 449c72 31 160 31 232 0" fill="none" stroke="#A8D500" stroke-width="22" stroke-linecap="round"/>
+</svg>

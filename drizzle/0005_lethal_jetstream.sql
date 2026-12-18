@@ -1,0 +1,2 @@
+ALTER TABLE "razorpay_webhook_events" ADD COLUMN "razorpay_refund_id" text;--> statement-breakpoint
+CREATE UNIQUE INDEX "razorpay_webhook_events_refund_id_idx" ON "razorpay_webhook_events" USING btree ("razorpay_refund_id");
