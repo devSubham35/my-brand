@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
 
-import { Notice, PageHeader } from "@/components/admin/admin-ui";
+import { Notice, PageHeader } from "@/components/common/page-header";
 import { ProductForm } from "@/components/admin/product-form";
 import { ProductImageManager } from "@/components/admin/product-image-manager";
 import { requireAdminPage } from "@/server/admin/auth";

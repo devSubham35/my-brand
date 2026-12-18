@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 
 import { initiateRefundAction } from "@/app/admin/actions";
 import { AdminCombobox } from "@/components/admin/admin-combobox";
-import { RefundsDataTable } from "@/components/admin/admin-data-tables";
-import { Notice, PageHeader } from "@/components/admin/admin-ui";
+import { RefundsDataTable } from "@/features/admin/refunds/components/refunds-table";
+import { Notice, PageHeader } from "@/components/common/page-header";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SubmitButton } from "@/components/ui/submit-button";

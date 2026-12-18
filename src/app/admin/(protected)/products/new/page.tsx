@@ -1,4 +1,4 @@
-import { Notice, PageHeader } from "@/components/admin/admin-ui";
+import { Notice, PageHeader } from "@/components/common/page-header";
 import { ProductForm } from "@/components/admin/product-form";
 import { requireAdminPage } from "@/server/admin/auth";
 

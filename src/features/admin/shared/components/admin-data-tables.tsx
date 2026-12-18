@@ -4,8 +4,9 @@ import { Archive, Pencil } from "lucide-react";
 import Link from "next/link";
 
 import { archiveProductAction } from "@/app/admin/actions";
-import { StatusChip } from "@/components/admin/admin-ui";
+import { StatusBadge as StatusChip } from "@/components/common/page-header";
 import { ConfirmSubmitButton } from "@/components/admin/confirm-submit-button";
+import { CopyableText } from "@/components/common/copyable-text";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { formatPrice } from "@/lib/format";
@@ -22,12 +23,12 @@ export type AdminProductRow = {
 };
 
 const productColumns: DataTableColumn<AdminProductRow>[] = [
-  { id: "product", header: "Product", cell: (product) => <><b className="text-primary">{product.name}</b><small className="block text-muted-foreground">{product.sku ?? product.slug}</small></> },
-  { id: "price", header: "Price", cell: (product) => formatPrice(product.pricePaise) },
-  { id: "physical", header: "Physical", cell: (product) => product.stockQuantity },
-  { id: "reserved", header: "Reserved", cell: (product) => product.reservedQuantity },
-  { id: "available", header: "Available", className: "font-bold", cell: (product) => product.stockQuantity - product.reservedQuantity },
-  { id: "status", header: "Status", cell: (product) => <StatusChip value={product.active ? "active" : "archived"} /> },
+  { id: "product", header: "Product", sortValue: (product) => product.name, cell: (product) => <><b className="text-primary">{product.name}</b><small className="block text-muted-foreground">{product.sku ?? product.slug}</small></> },
+  { id: "price", header: "Price", sortValue: (product) => product.pricePaise, cell: (product) => formatPrice(product.pricePaise) },
+  { id: "physical", header: "Physical", sortValue: (product) => product.stockQuantity, cell: (product) => product.stockQuantity },
+  { id: "reserved", header: "Reserved", sortValue: (product) => product.reservedQuantity, cell: (product) => product.reservedQuantity },
+  { id: "available", header: "Available", sortValue: (product) => product.stockQuantity - product.reservedQuantity, className: "font-bold", cell: (product) => product.stockQuantity - product.reservedQuantity },
+  { id: "status", header: "Status", sortValue: (product) => product.active, cell: (product) => <StatusChip value={product.active ? "active" : "archived"} /> },
   {
     id: "actions",
     header: <span className="sr-only">Actions</span>,
@@ -58,12 +59,12 @@ export type AdminOrderRow = {
 };
 
 const orderColumns: DataTableColumn<AdminOrderRow>[] = [
-  { id: "reference", header: "Reference", className: "font-black text-primary", cell: (order) => order.reference },
-  { id: "customer", header: "Customer", cell: (order) => <><b>{order.customerName}</b><small className="block text-muted-foreground">{order.customerPhone}</small></> },
-  { id: "order", header: "Order", cell: (order) => <StatusChip value={order.status} /> },
-  { id: "payment", header: "Payment", cell: (order) => <StatusChip value={order.paymentStatus} /> },
-  { id: "total", header: "Total", className: "font-bold", cell: (order) => formatPrice(order.totalPaise) },
-  { id: "date", header: "Date", cell: (order) => new Date(order.createdAt).toLocaleDateString("en-IN") },
+  { id: "reference", header: "Reference", sortValue: (order) => order.reference, className: "font-black text-primary", cell: (order) => <CopyableText value={order.reference} label="Copy order reference" /> },
+  { id: "customer", header: "Customer", sortValue: (order) => order.customerName, cell: (order) => <><b>{order.customerName}</b><small className="block text-muted-foreground">{order.customerPhone}</small></> },
+  { id: "order", header: "Order", sortValue: (order) => order.status, cell: (order) => <StatusChip value={order.status} /> },
+  { id: "payment", header: "Payment", sortValue: (order) => order.paymentStatus, cell: (order) => <StatusChip value={order.paymentStatus} /> },
+  { id: "total", header: "Total", sortValue: (order) => order.totalPaise, className: "font-bold", cell: (order) => formatPrice(order.totalPaise) },
+  { id: "date", header: "Date", sortValue: (order) => order.createdAt, cell: (order) => new Date(order.createdAt).toLocaleDateString("en-IN") },
   { id: "actions", header: <span className="sr-only">Actions</span>, cell: (order) => <Button asChild size="sm" variant="outline"><Link href={`/admin/orders/${order.id}`}>View</Link></Button> },
 ];
 
@@ -88,12 +89,12 @@ export type AdminPaymentRow = {
 };
 
 const paymentColumns: DataTableColumn<AdminPaymentRow>[] = [
-  { id: "order", header: "Order", className: "font-black", cell: (payment) => payment.reference },
-  { id: "razorpay", header: "Razorpay IDs", className: "max-w-64 whitespace-normal break-all text-xs", cell: (payment) => <><b>{payment.razorpayPaymentId}</b><br /><span className="text-muted-foreground">{payment.razorpayOrderId}</span></> },
-  { id: "method", header: "Method", className: "capitalize", cell: (payment) => payment.paymentMethod },
-  { id: "amount", header: "Amount", cell: (payment) => `${formatPrice(payment.amountPaise)} ${payment.currency}` },
-  { id: "refunded", header: "Refunded", cell: (payment) => formatPrice(payment.refundedAmountPaise) },
-  { id: "status", header: "Status", cell: (payment) => <><StatusChip value={payment.status} />{payment.requiresReview && <small className="mt-1 block font-bold text-red-700">Review: {payment.reviewReason}</small>}</> },
+  { id: "order", header: "Order", className: "font-black", cell: (payment) => <CopyableText value={payment.reference} label="Copy order reference" /> },
+  { id: "razorpay", header: "Razorpay IDs", className: "max-w-64 whitespace-normal break-all text-xs", cell: (payment) => <><CopyableText value={payment.razorpayPaymentId} label="Copy payment ID" /><br /><span className="text-muted-foreground"><CopyableText value={payment.razorpayOrderId} label="Copy Razorpay order ID" /></span></> },
+  { id: "method", header: "Method", sortValue: (payment) => payment.paymentMethod, className: "capitalize", cell: (payment) => payment.paymentMethod },
+  { id: "amount", header: "Amount", sortValue: (payment) => payment.amountPaise, cell: (payment) => `${formatPrice(payment.amountPaise)} ${payment.currency}` },
+  { id: "refunded", header: "Refunded", sortValue: (payment) => payment.refundedAmountPaise, cell: (payment) => formatPrice(payment.refundedAmountPaise) },
+  { id: "status", header: "Status", sortValue: (payment) => payment.status, cell: (payment) => <><StatusChip value={payment.status} />{payment.requiresReview && <small className="mt-1 block font-bold text-red-700">Review: {payment.reviewReason}</small>}</> },
   { id: "verification", header: "Verification", cell: (payment) => payment.signatureVerifiedAt ? new Date(payment.signatureVerifiedAt).toLocaleString("en-IN") : "Webhook/provider" },
   { id: "created", header: "Created", cell: (payment) => new Date(payment.createdAt).toLocaleString("en-IN") },
 ];
@@ -116,8 +117,8 @@ export type AdminRefundRow = {
 };
 
 const refundColumns: DataTableColumn<AdminRefundRow>[] = [
-  { id: "payment", header: "Order/payment", cell: (refund) => <><b>{refund.reference}</b><small className="block break-all text-muted-foreground">{refund.razorpayPaymentId}</small></> },
-  { id: "refund", header: "Refund ID", className: "break-all text-xs", cell: (refund) => refund.razorpayRefundId },
+  { id: "payment", header: "Order/payment", cell: (refund) => <><b><CopyableText value={refund.reference} label="Copy order reference" /></b><small className="block break-all text-muted-foreground"><CopyableText value={refund.razorpayPaymentId} label="Copy payment ID" /></small></> },
+  { id: "refund", header: "Refund ID", className: "break-all text-xs", cell: (refund) => <CopyableText value={refund.razorpayRefundId} label="Copy refund ID" /> },
   { id: "amount", header: "Amount", className: "font-bold", cell: (refund) => formatPrice(refund.amountPaise) },
   { id: "status", header: "Status", cell: (refund) => <><StatusChip value={refund.status} /><small className="block text-muted-foreground">{refund.providerStatus}</small></> },
   { id: "reason", header: "Reason/admin", cell: (refund) => <>{refund.reason}<small className="block text-muted-foreground">{refund.adminEmail}</small></> },

@@ -1,6 +1,6 @@
 import { AdminCombobox } from "@/components/admin/admin-combobox";
-import { PaymentsDataTable } from "@/components/admin/admin-data-tables";
-import { PageHeader } from "@/components/admin/admin-ui";
+import { PaymentsDataTable } from "@/features/admin/payments/components/payments-table";
+import { PageHeader } from "@/components/common/page-header";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SubmitButton } from "@/components/ui/submit-button";

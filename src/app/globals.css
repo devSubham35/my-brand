@@ -93,6 +93,25 @@
   font-family: var(--font-display), sans-serif;
 }
 
+.themed-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--primary) 24%, transparent) transparent;
+}
+
+.themed-scrollbar::-webkit-scrollbar,
+.themed-table-scrollbar::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+.themed-scrollbar::-webkit-scrollbar-thumb,
+.themed-table-scrollbar::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 24%, transparent);
+  background-clip: padding-box;
+}
+
 .brand-grid {
   background-image:
     linear-gradient(to right, rgb(24 61 43 / 0.16) 1px, transparent 1px),

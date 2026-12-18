@@ -1,31 +1,16 @@
 "use client";
 
-import {
-  type ColumnDef,
-  type RowData,
-  tableFeatures,
-  useTable,
-} from "@tanstack/react-table";
+import type { ColumnDef, RowData } from "@tanstack/react-table";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { cn } from "@/lib/utils";
-
-const features = tableFeatures({});
+import { CommonTanstackTable } from "@/components/common/common-tanstack-table";
 
 export type DataTableColumn<TData extends RowData> = {
   id: string;
   header: ReactNode;
   cell: (row: TData) => ReactNode;
+  sortValue?: (row: TData) => string | number | boolean;
   className?: string;
   headerClassName?: string;
 };
@@ -47,67 +32,17 @@ export function DataTable<TData extends RowData>({
   getRowId,
   className,
 }: DataTableProps<TData>) {
-  const tableColumns = useMemo<ColumnDef<typeof features, TData>[]>(
+  const tableColumns = useMemo<ColumnDef<TData, unknown>[]>(
     () =>
       columns.map((column) => ({
         id: column.id,
-        accessorFn: (row) => row,
+        accessorFn: column.sortValue ?? ((row) => row),
         header: () => column.header,
-        cell: ({ getValue }) => column.cell(getValue() as TData),
+        cell: ({ row }) => column.cell(row.original),
+        enableSorting: Boolean(column.sortValue),
+        meta: { className: column.className, headerClassName: column.headerClassName },
       })),
     [columns],
   );
-  const table = useTable({ features, columns: tableColumns, data, getRowId });
-  const columnById = useMemo(
-    () => new Map(columns.map((column) => [column.id, column])),
-    [columns],
-  );
-
-  return (
-    <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
-      <Table className={cn("text-left", className)}>
-        <TableCaption className="sr-only">{caption}</TableCaption>
-        <TableHeader className="bg-primary text-xs uppercase tracking-wide text-white/70">
-          {table.getHeaderGroups().map((group) => (
-            <TableRow key={group.id} className="hover:bg-primary">
-              {group.headers.map((header) => {
-                const column = columnById.get(header.column.id);
-                return (
-                  <TableHead
-                    key={header.id}
-                    scope="col"
-                    className={cn("px-4 text-white/70", column?.headerClassName)}
-                  >
-                    {header.isPlaceholder ? null : <table.FlexRender header={header} />}
-                  </TableHead>
-                );
-              })}
-            </TableRow>
-          ))}
-        </TableHeader>
-        <TableBody>
-          {table.getRowModel().rows.length ? (
-            table.getRowModel().rows.map((row) => (
-              <TableRow key={row.id}>
-                {row.getAllCells().map((cell) => (
-                  <TableCell
-                    key={cell.id}
-                    className={cn("px-4 py-3", columnById.get(cell.column.id)?.className)}
-                  >
-                    <table.FlexRender cell={cell} />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))
-          ) : (
-            <TableRow>
-              <TableCell colSpan={columns.length} className="h-32 text-center text-muted-foreground">
-                {emptyMessage}
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
-    </div>
-  );
+  return <CommonTanstackTable caption={caption} columns={tableColumns} data={data} emptyMessage={emptyMessage} getRowId={getRowId} className={className} />;
 }

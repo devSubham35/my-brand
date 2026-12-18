@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { PageHeader, StatusChip } from "@/components/admin/admin-ui";
+import { PageHeader, StatusBadge as StatusChip } from "@/components/common/page-header";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
 import { requireAdminPage } from "@/server/admin/auth";

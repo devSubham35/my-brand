@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { updateOrderStatusAction } from "@/app/admin/actions";
 import { AdminCombobox } from "@/components/admin/admin-combobox";
-import { Notice, PageHeader, StatusChip } from "@/components/admin/admin-ui";
+import { Notice, PageHeader, StatusBadge as StatusChip } from "@/components/common/page-header";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SubmitButton } from "@/components/ui/submit-button";

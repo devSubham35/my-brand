@@ -8,16 +8,19 @@ const launchPrinciples = [
 
 export function TestimonialsSection() {
   return (
-    <section className="bg-accent px-5 py-14 text-primary sm:px-8 sm:py-16 lg:px-12">
+    <section className="bg-accent px-4 py-16 text-primary sm:px-8 sm:py-20 lg:px-12 lg:py-24">
       <div className="mx-auto max-w-7xl">
-        <p className="text-xs font-black uppercase tracking-[0.22em] text-primary/55">Built launch-ready</p>
-        <h2 className="mt-3 font-display text-5xl uppercase leading-[0.9] tracking-[-0.06em] sm:text-7xl">No fake hype.</h2>
-        <div className="mt-8 grid gap-5 md:grid-cols-3">
-          {launchPrinciples.map(({ icon: Icon, title, copy }) => (
-            <article key={title} className="rounded-[2rem] bg-background p-7 shadow-[0_10px_0_rgba(24,61,43,0.12)]">
-              <Icon className="size-7 text-primary" />
+        <div className="grid gap-8 md:grid-cols-[0.8fr_1.2fr] md:items-end">
+          <div><p className="text-xs font-black uppercase tracking-[0.22em] text-primary/55">Built launch-ready</p><h2 className="mt-3 font-display text-[clamp(3.25rem,10vw,5.75rem)] uppercase leading-[0.84] tracking-[-0.07em]">No fake hype.</h2></div>
+          <p className="max-w-xl text-base font-semibold leading-7 text-primary/65 md:justify-self-end">Straight answers, verified details and a product experience built with care from shelf to snack break.</p>
+        </div>
+        <div className="mt-10 grid gap-5 md:grid-cols-3">
+          {launchPrinciples.map(({ icon: Icon, title, copy }, index) => (
+            <article key={title} className="relative overflow-hidden rounded-[2rem] border border-primary/10 bg-background p-7 shadow-[0_10px_0_rgba(24,61,43,0.12)] transition hover:-translate-y-1 hover:shadow-[0_14px_0_rgba(24,61,43,0.14)]">
+              <span className="grid size-12 place-items-center rounded-full bg-secondary"><Icon className="size-5 text-primary" /></span>
               <h3 className="mt-5 text-xl font-bold leading-8 tracking-[-0.025em]">{title}</h3>
               <p className="mt-3 text-sm leading-6 text-primary/65">{copy}</p>
+              <span className="absolute right-6 top-5 font-display text-4xl text-primary/[0.08]">0{index + 1}</span>
             </article>
           ))}
         </div>

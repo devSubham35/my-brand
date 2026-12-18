@@ -2,8 +2,8 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 
 import { AdminCombobox } from "@/components/admin/admin-combobox";
-import { ProductsDataTable } from "@/components/admin/admin-data-tables";
-import { Notice, PageHeader } from "@/components/admin/admin-ui";
+import { ProductsDataTable } from "@/features/admin/products/components/products-table";
+import { Notice, PageHeader } from "@/components/common/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
