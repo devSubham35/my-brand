@@ -5,7 +5,7 @@ import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-bold tracking-[-0.01em] transition-[background-color,color,transform,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 active:translate-y-px",
+  "inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg text-sm font-bold tracking-[-0.01em] transition-[background-color,color,transform,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 active:translate-y-px",
   {
     variants: {
       variant: {
@@ -17,10 +17,10 @@ const buttonVariants = cva(
         ghost: "text-foreground hover:bg-foreground/7",
       },
       size: {
-        default: "h-11 px-6",
-        sm: "h-9 px-4 text-xs",
-        lg: "h-13 px-7 text-base",
-        icon: "size-11 p-0",
+        default: "px-6",
+        sm: "px-4 text-sm",
+        lg: "px-7 text-base",
+        icon: "w-11 p-0",
       },
     },
     defaultVariants: {

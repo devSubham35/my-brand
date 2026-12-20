@@ -5,6 +5,7 @@ import { Eye, EyeOff, LoaderCircle, LockKeyhole } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,6 @@ export function AdminLoginForm({
   defaultEmail?: string;
 }) {
   const router = useRouter();
-  const [message, setMessage] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<AdminLoginInput>({
     resolver: zodResolver(adminLoginSchema),
@@ -35,23 +35,23 @@ export function AdminLoginForm({
   });
 
   const submit = handleSubmit(async ({ email, password }) => {
-    setMessage("");
     try {
       if (switchAccount) await authClient.signOut();
       const result = await authClient.signIn.email({ email, password });
       if (result.error) {
-        setMessage("Invalid email or password.");
+        toast.error("Invalid email or password.");
         return;
       }
+      toast.success("Signed in successfully.");
       router.replace("/admin/dashboard");
       router.refresh();
     } catch {
-      setMessage("Sign in could not be completed. Please try again.");
+      toast.error("Sign in could not be completed. Please try again.");
     }
   });
 
   return (
-    <form onSubmit={submit} className="mt-8 space-y-5">
+    <form noValidate onSubmit={submit} className="mt-8 space-y-5">
       <div className="space-y-2">
         <Label htmlFor="admin-email" className="font-bold text-primary">Email</Label>
         <Input id="admin-email" type="email" autoComplete="username" aria-invalid={Boolean(errors.email)} className="h-12 rounded-xl bg-white px-4" {...register("email")} />
@@ -67,7 +67,6 @@ export function AdminLoginForm({
         </div>
         {errors.password && <p className="text-xs font-bold text-red-700">{errors.password.message}</p>}
       </div>
-      {message && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-800">{message}</p>}
       <Button type="submit" variant="lime" size="lg" className="w-full" disabled={isSubmitting}>
         {isSubmitting ? <><LoaderCircle className="size-4 animate-spin" />{switchAccount ? "Switching account…" : "Signing in…"}</> : <><LockKeyhole className="size-4" />{switchAccount ? "Switch and sign in" : "Sign in securely"}</>}
       </Button>

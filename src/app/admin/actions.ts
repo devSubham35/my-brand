@@ -33,23 +33,43 @@ function withMessage(path: string, key: "error" | "saved", message: string): str
   return `${path}${separator}${key}=${encodeURIComponent(message)}`;
 }
 
+function parseProductFormData(formData: FormData) {
+  const nutritionValues = ["nutritionServingSizeGrams","nutritionEnergyKcal","nutritionProteinGrams","nutritionCarbohydratesGrams","nutritionFatGrams","nutritionFiberGrams"].map((name)=>value(formData,name));
+  const nutrition = nutritionValues.every((item)=>item === "" || item === null) ? undefined : {
+    servingSizeGrams:nutritionValues[0],energyKcal:nutritionValues[1],proteinGrams:nutritionValues[2],
+    carbohydratesGrams:nutritionValues[3],fatGrams:nutritionValues[4],fiberGrams:nutritionValues[5],
+  };
+  return productInputSchema.parse({
+    name: value(formData, "name"), slug: value(formData, "slug"), sku: value(formData, "sku"),
+    description: value(formData, "description"), imageUrl: value(formData, "imageUrl"),
+    pricePaise: value(formData, "pricePaise"), compareAtPricePaise: value(formData, "compareAtPricePaise"),
+    packSizeGrams: value(formData, "packSizeGrams"), ingredients: value(formData, "ingredients"),
+    nutrition,
+    stockQuantity: value(formData, "stockQuantity"), featured: value(formData, "featured"), active: value(formData, "active"),
+  });
+}
+
+export type CreateProductModalResult =
+  | { ok: true; productId: string }
+  | { ok: false; message: string };
+
+export async function createProductModalAction(formData: FormData): Promise<CreateProductModalResult> {
+  const admin = await requireAdmin();
+  try {
+    const productId = await saveProduct(admin, parseProductFormData(formData));
+    revalidatePath("/admin/products");
+    revalidatePath("/products");
+    return { ok: true, productId };
+  } catch (error: unknown) {
+    return { ok: false, message: errorMessage(error) };
+  }
+}
+
 export async function saveProductAction(productId: string | undefined, formData: FormData) {
   const admin = await requireAdmin();
   let destination = productId ? `/admin/products/${productId}/edit` : "/admin/products/new";
   try {
-    const nutritionValues = ["nutritionServingSizeGrams","nutritionEnergyKcal","nutritionProteinGrams","nutritionCarbohydratesGrams","nutritionFatGrams","nutritionFiberGrams"].map((name)=>value(formData,name));
-    const nutrition = nutritionValues.every((item)=>item === "" || item === null) ? undefined : {
-      servingSizeGrams:nutritionValues[0],energyKcal:nutritionValues[1],proteinGrams:nutritionValues[2],
-      carbohydratesGrams:nutritionValues[3],fatGrams:nutritionValues[4],fiberGrams:nutritionValues[5],
-    };
-    const input = productInputSchema.parse({
-      name: value(formData, "name"), slug: value(formData, "slug"), sku: value(formData, "sku"),
-      description: value(formData, "description"), imageUrl: value(formData, "imageUrl"),
-      pricePaise: value(formData, "pricePaise"), compareAtPricePaise: value(formData, "compareAtPricePaise"),
-      packSizeGrams: value(formData, "packSizeGrams"), ingredients: value(formData, "ingredients"),
-      nutrition,
-      stockQuantity: value(formData, "stockQuantity"), featured: value(formData, "featured"), active: value(formData, "active"),
-    });
+    const input = parseProductFormData(formData);
     const savedId = await saveProduct(admin, input, productId);
     revalidatePath("/admin/products");
     revalidatePath("/products");

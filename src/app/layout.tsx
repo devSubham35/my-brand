@@ -3,6 +3,7 @@ import { Archivo_Black, Manrope } from "next/font/google";
 
 import "./globals.css";
 import { QueryProvider } from "@/components/providers/query-provider";
+import { Toaster } from "@/components/ui/sonner";
 import { getSiteUrl } from "@/lib/site-url";
 
 const manrope = Manrope({
@@ -49,6 +50,7 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${manrope.variable} ${archivoBlack.variable}`}>
         <QueryProvider>{children}</QueryProvider>
+        <Toaster />
       </body>
     </html>
   );

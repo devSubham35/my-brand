@@ -18,24 +18,24 @@ const sections = [
 export function AppSidebar({ email, open, onClose }: { email: string; open: boolean; onClose: () => void }) {
   const pathname = usePathname();
   return (
-    <aside className={cn("fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-border bg-[#e9ede5] transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
-      <div className="flex h-18 items-center justify-between border-b border-border px-5">
+    <aside className={cn("fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-white/8 bg-[#102f23] text-white shadow-[18px_0_50px_rgba(7,28,19,0.08)] transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
+      <div className="flex h-18 items-center justify-between border-b border-white/10 px-5">
         <Link href="/admin/dashboard" aria-label="BROS MAKHANA admin dashboard"><BrandMark className="h-9" /></Link>
-        <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-lg hover:bg-white lg:hidden" aria-label="Close navigation"><X className="size-4" /></button>
+        <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white lg:hidden" aria-label="Close navigation"><X className="size-4" /></button>
       </div>
       <nav className="themed-scrollbar flex-1 overflow-y-auto px-3 py-4" aria-label="Admin navigation">
         {sections.map((section) => (
           <div key={section.label} className="mb-5">
-            <p className="mb-1.5 px-3 text-[0.65rem] font-black uppercase tracking-[0.14em] text-primary/40">{section.label}</p>
+            <p className="mb-1.5 px-3 text-[0.63rem] font-extrabold uppercase tracking-[0.16em] text-white/35">{section.label}</p>
             <div className="space-y-1">{section.items.map(([label, href, Icon]) => {
               const active = pathname === href || (href !== "/admin/dashboard" && pathname.startsWith(`${href}/`));
-              return <Link key={href} href={href} onClick={onClose} aria-current={active ? "page" : undefined} className={cn("flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-bold transition", active ? "bg-white text-primary shadow-sm" : "text-primary/60 hover:bg-white/60 hover:text-primary")}><Icon className={cn("size-4", active && "text-accent")} />{label}</Link>;
+              return <Link key={href} href={href} onClick={onClose} aria-current={active ? "page" : undefined} className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition", active ? "bg-accent text-primary shadow-[0_8px_24px_rgba(168,213,0,0.16)]" : "text-white/62 hover:bg-white/8 hover:text-white")}><Icon className={cn("size-4", active ? "text-primary" : "text-white/45")} />{label}</Link>;
             })}</div>
           </div>
         ))}
       </nav>
-      <div className="border-t border-border p-3">
-        <p className="truncate px-3 pb-2 text-xs text-primary/45">{email}</p>
+      <div className="border-t border-white/10 p-3">
+        <p className="truncate px-3 pb-2 text-xs font-medium text-white/40">{email}</p>
         <AdminLogoutButton />
       </div>
     </aside>

@@ -23,7 +23,7 @@ export function ProductPurchase({ productId, productName, stockQuantity }: Produ
 
   return (
     <div className="flex flex-col gap-4 sm:flex-row">
-      <div className="flex h-13 items-center justify-between rounded-full border-2 border-primary/15 bg-background px-2 sm:w-36">
+      <div className="flex h-11 items-center justify-between rounded-lg border-2 border-primary/15 bg-background px-2 sm:w-36">
         <Button type="button" variant="ghost" size="icon" className="size-9" onClick={() => setQuantity((value) => Math.max(1, value - 1))} disabled={quantity === 1} aria-label="Decrease quantity"><Minus className="size-4" /></Button>
         <span className="w-8 text-center font-black" aria-live="polite">{quantity}</span>
         <Button type="button" variant="ghost" size="icon" className="size-9" onClick={() => setQuantity((value) => Math.min(maxQuantity, value + 1))} disabled={quantity === maxQuantity} aria-label="Increase quantity"><Plus className="size-4" /></Button>

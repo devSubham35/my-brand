@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { BrandMark } from "@/components/brand/brand-mark";
+import { OpenCartButton } from "@/components/cart/open-cart-button";
 
 const footerLinkClass = "w-fit text-background/65 transition-colors hover:text-accent focus-visible:outline-none focus-visible:text-accent";
 
@@ -16,7 +17,7 @@ export function SiteFooter() {
         <nav className="grid content-start gap-3 text-sm font-semibold" aria-label="Footer shop links">
           <p className="mb-1 text-xs font-black uppercase tracking-[0.18em] text-accent">Shop</p>
           <Link href="/products" className={footerLinkClass}>All flavours</Link>
-          <Link href="/cart" className={footerLinkClass}>Your bag</Link>
+          <OpenCartButton className={footerLinkClass}>Your bag</OpenCartButton>
         </nav>
         <nav className="grid content-start gap-3 text-sm font-semibold" aria-label="Footer brand links">
           <p className="mb-1 text-xs font-black uppercase tracking-[0.18em] text-accent">Brand</p>

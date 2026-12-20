@@ -1,18 +1,18 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight, ChevronDown, LogIn, Menu, ShoppingBag, UserPlus, UserRound, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown, LogIn, Menu, UserPlus, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { BrandMark } from "@/components/brand/brand-mark";
+import { CartDrawer } from "@/components/cart/cart-drawer";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { isStorefrontNavigationActive, storefrontNavigationItems } from "@/config/storefront-navigation";
 import { authClient } from "@/lib/auth/client";
 import { cn } from "@/lib/utils";
-import { useCartStore } from "@/stores/cart-store";
 
 type ShopProductLink = { id: string; label: string; href: string };
 
@@ -28,7 +28,6 @@ export function SiteHeader({ shopProducts }: { shopProducts: ShopProductLink[] }
   const [activeHash, setActiveHash] = useState("");
   const pathname = usePathname();
   const { data: session } = authClient.useSession();
-  const cartCount = useCartStore((state) => state.items.reduce((count, item) => count + item.quantity, 0));
 
   useEffect(() => {
     const updateScrollState = () => setScrolled(window.scrollY > 12);
@@ -113,12 +112,7 @@ export function SiteHeader({ shopProducts }: { shopProducts: ShopProductLink[] }
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <Button variant="ghost" size="icon" className="relative size-11 text-primary-foreground hover:bg-white/10 hover:text-white lg:size-10 xl:size-11" aria-label={`Shopping bag with ${cartCount} ${cartCount === 1 ? "item" : "items"}`} asChild>
-            <Link href="/cart">
-              <ShoppingBag className="size-5" />
-              {cartCount > 0 && <span suppressHydrationWarning className="absolute right-0.5 top-0.5 grid min-w-5 place-items-center rounded-full border-2 border-primary bg-accent px-1 text-[0.62rem] font-black leading-4 text-primary">{cartCount > 9 ? "9+" : cartCount}</span>}
-            </Link>
-          </Button>
+          <CartDrawer />
 
           <Dialog open={menuOpen} onOpenChange={updateMobileMenu}>
             <DialogTrigger asChild>
@@ -131,7 +125,7 @@ export function SiteHeader({ shopProducts }: { shopProducts: ShopProductLink[] }
               <div className="flex h-full flex-col">
                 <div className="flex h-[4.75rem] items-center justify-between border-b border-white/10 px-5">
                   <BrandMark className="h-10" />
-                  <DialogClose className="grid size-11 place-items-center rounded-full border border-white/15 text-white transition hover:border-accent hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label="Close navigation menu"><X className="size-5" /></DialogClose>
+                  <DialogClose className="grid size-11 place-items-center rounded-lg border border-white/15 text-white transition hover:border-accent hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label="Close navigation menu"><X className="size-5" /></DialogClose>
                 </div>
 
                 <nav className="themed-scrollbar flex-1 overflow-y-auto px-5 py-7" aria-label="Mobile navigation">
@@ -165,11 +159,11 @@ export function SiteHeader({ shopProducts }: { shopProducts: ShopProductLink[] }
 
                 <div className="border-t border-white/10 p-5">
                   {session?.user ? (
-                    <Link href="/account" onClick={closeMobileMenu} className="flex h-12 items-center justify-center gap-2 rounded-full bg-accent font-bold text-primary transition hover:bg-secondary"><UserRound className="size-4" />My Account</Link>
+                    <Link href="/account" onClick={closeMobileMenu} className="flex h-11 items-center justify-center gap-2 rounded-lg bg-accent font-bold text-primary transition hover:bg-secondary"><UserRound className="size-4" />My Account</Link>
                   ) : (
                     <div className="grid grid-cols-2 gap-2">
-                      <Link href="/login" onClick={closeMobileMenu} className="flex h-12 items-center justify-center gap-2 rounded-full bg-accent font-bold text-primary transition hover:bg-secondary"><LogIn className="size-4" />Login</Link>
-                      <Link href="/signup" onClick={closeMobileMenu} className="flex h-12 items-center justify-center gap-2 rounded-full border border-white/20 font-bold text-white transition hover:border-accent hover:text-accent"><UserPlus className="size-4" />Sign Up</Link>
+                      <Link href="/login" onClick={closeMobileMenu} className="flex h-11 items-center justify-center gap-2 rounded-lg bg-accent font-bold text-primary transition hover:bg-secondary"><LogIn className="size-4" />Login</Link>
+                      <Link href="/signup" onClick={closeMobileMenu} className="flex h-11 items-center justify-center gap-2 rounded-lg border border-white/20 font-bold text-white transition hover:border-accent hover:text-accent"><UserPlus className="size-4" />Sign Up</Link>
                     </div>
                   )}
                   <p className="mt-4 text-center text-[0.65rem] font-black uppercase tracking-[0.18em] text-white/35">Snack like a bro.</p>

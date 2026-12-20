@@ -7,8 +7,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { OpenCartButton } from "@/components/cart/open-cart-button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ProductImage } from "@/components/products/product-image";
@@ -32,7 +34,6 @@ export function CheckoutForm({ customerName, customerEmail }: { customerName: st
   const router = useRouter();
   const items = useCartStore((state) => state.items);
   const clearCart = useCartStore((state) => state.clearCart);
-  const [submitError, setSubmitError] = useState("");
   const [idempotencyKey, setIdempotencyKey] = useState("");
   const productIds = items.map(({ productId }) => productId);
   const productsQuery = useCartProducts(productIds);
@@ -101,18 +102,18 @@ export function CheckoutForm({ customerName, customerEmail }: { customerName: st
 
   const onSubmit = handleSubmit(async (details) => {
     if (items.length === 0 || hasCartIssue || currentSummaryStatus !== "ready") return;
-    setSubmitError("");
     const requestKey = idempotencyKey || crypto.randomUUID();
     if (!idempotencyKey) setIdempotencyKey(requestKey);
 
     try {
       const order = await checkoutMutation.mutateAsync({ details, requestKey });
       clearCart();
+      toast.success("Order created successfully.");
       router.push(
         `/orders/${encodeURIComponent(order.orderReference)}/confirmation?token=${encodeURIComponent(order.confirmationToken)}`,
       );
     } catch (error: unknown) {
-      setSubmitError(
+      toast.error(
         error instanceof Error
           ? error.message
           : "We could not create your order. No payment was taken.",
@@ -132,7 +133,7 @@ export function CheckoutForm({ customerName, customerEmail }: { customerName: st
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-6 lg:grid-cols-[1fr_24rem] lg:items-start">
+    <form noValidate onSubmit={onSubmit} className="grid gap-6 lg:grid-cols-[1fr_24rem] lg:items-start">
       <section className="rounded-[2rem] border border-primary/10 bg-card p-6 shadow-sm sm:p-9">
         <div className="flex items-center gap-3">
           <span className="grid size-11 place-items-center rounded-full bg-secondary text-primary"><LockKeyhole className="size-5" /></span>
@@ -175,12 +176,11 @@ export function CheckoutForm({ customerName, customerEmail }: { customerName: st
           <div className="flex justify-between border-t border-white/15 pt-4 text-lg"><span className="font-black">Total</span><span className="font-black text-accent">{formatPrice(subtotalPaise + shippingPaise)}</span></div>
         </div>
         {hasCartIssue && <p className="mt-5 rounded-xl bg-red-100 p-3 text-xs font-bold leading-5 text-red-900">Your bag contains an unavailable item or quantity. Return to your bag to update it.</p>}
-        {submitError && <p role="alert" className="mt-5 rounded-xl bg-red-100 p-3 text-xs font-bold leading-5 text-red-900">{submitError}</p>}
         <Button type="submit" variant="lime" size="lg" className="mt-6 w-full" disabled={isSubmitting || currentSummaryStatus !== "ready" || hasCartIssue || items.length === 0}>
           {isSubmitting ? <><LoaderCircle className="size-4 animate-spin" />Creating order…</> : <>Create order <ArrowRight className="size-4" /></>}
         </Button>
         <p className="mt-5 text-center text-[0.7rem] leading-5 text-white/50">No payment is taken now. Prices, stock and shipping are verified again on the server.</p>
-        <Link href="/cart" className="mt-4 block text-center text-xs font-bold text-white/65 hover:text-white">Return to bag</Link>
+        <OpenCartButton className="mt-4 block w-full text-center text-xs font-bold text-white/65 hover:text-white">Return to bag</OpenCartButton>
       </aside>
     </form>
   );

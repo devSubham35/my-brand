@@ -6,6 +6,7 @@ import Link from "next/link";
 import { archiveProductAction } from "@/app/admin/actions";
 import { StatusBadge as StatusChip } from "@/components/common/page-header";
 import { ConfirmSubmitButton } from "@/components/admin/confirm-submit-button";
+import { ValidatedForm } from "@/components/admin/validated-form";
 import { CopyableText } from "@/components/common/copyable-text";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
@@ -37,7 +38,7 @@ const productColumns: DataTableColumn<AdminProductRow>[] = [
     cell: (product) => (
       <div className="flex justify-end gap-2">
         <Button asChild size="sm" variant="outline"><Link href={`/admin/products/${product.id}/edit`}><Pencil className="size-3" />Edit</Link></Button>
-        {product.active && <form action={archiveProductAction.bind(null, product.id)}><ConfirmSubmitButton message={`Archive ${product.name}? It will disappear from the storefront.`}><Archive className="size-3" />Archive</ConfirmSubmitButton></form>}
+        {product.active && <ValidatedForm validation="empty" action={archiveProductAction.bind(null, product.id)}><ConfirmSubmitButton message={`Archive ${product.name}? It will disappear from the storefront.`}><Archive className="size-3" />Archive</ConfirmSubmitButton></ValidatedForm>}
       </div>
     ),
   },

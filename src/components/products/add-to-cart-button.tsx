@@ -2,6 +2,7 @@
 
 import { Check, Plus } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,9 @@ export function AddToCartButton({ productId, productName, quantity = 1, disabled
 
   const handleAdd = () => {
     addItem(productId, quantity);
+    toast.success(`${productName} added to your bag.`, {
+      description: `${quantity} ${quantity === 1 ? "item" : "items"} added.`,
+    });
     setAdded(true);
     window.setTimeout(() => setAdded(false), 1400);
   };

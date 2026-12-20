@@ -88,7 +88,7 @@ export function AdminCombobox({
             aria-describedby={[descriptionId, invalid ? errorId : undefined].filter(Boolean).join(" ") || undefined}
             aria-required={required}
             aria-invalid={invalid}
-            className="h-11 w-full justify-between rounded-xl border-primary/15 bg-white px-3 font-medium shadow-none hover:bg-white aria-invalid:border-red-700 aria-invalid:ring-2 aria-invalid:ring-red-700/20"
+            className="h-11 w-full justify-between rounded-lg border-primary/15 bg-white px-3 font-medium shadow-none hover:bg-white aria-invalid:border-red-700 aria-invalid:ring-2 aria-invalid:ring-red-700/20"
           >
             <span className={cn("truncate", !selected && "text-muted-foreground")}>
               {selected?.label ?? placeholder}

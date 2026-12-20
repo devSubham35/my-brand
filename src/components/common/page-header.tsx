@@ -1,3 +1,4 @@
+import { ToastNotice } from "@/components/common/toast-notice";
 import { cn } from "@/lib/utils";
 
 export function PageHeader({ eyebrow, title, description, action }: { eyebrow: string; title: string; description?: string; action?: React.ReactNode }) {
@@ -20,6 +21,5 @@ export function StatusBadge({ value }: { value: string }) {
 }
 
 export function Notice({ error, saved }: { error?: string; saved?: string }) {
-  if (!error && !saved) return null;
-  return <p role="status" className={cn("mb-5 rounded-xl border p-3 text-sm font-bold", error ? "border-red-200 bg-red-50 text-red-800" : "border-green-200 bg-green-50 text-green-800")}>{error ?? saved}</p>;
+  return <ToastNotice error={error} saved={saved} />;
 }
