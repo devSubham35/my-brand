@@ -17,7 +17,7 @@ export function FlavoursSection({ products }: { products: ProductCardData[] }) {
           <Button variant="outline" asChild><Link href="/products">Shop all flavours <ArrowRight className="size-4" /></Link></Button>
         </div>
         {products.length > 0 ? (
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+          <div className="mx-auto mt-10 grid max-w-7xl gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {products.map((product, index) => <ProductCard key={product.id} product={product} priority={index === 0} />)}
           </div>
         ) : (

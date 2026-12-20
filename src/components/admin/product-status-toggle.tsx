@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { updateProductActiveAction } from "@/app/admin/actions";
+import { ConfirmationDialog } from "@/components/common/confirmation-dialog";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +34,18 @@ export function ProductStatusToggle({ productId, productName, initialActive }: {
 
   return (
     <div className="inline-flex items-center gap-2.5">
-      <Switch checked={active} onCheckedChange={updateStatus} disabled={pending} aria-label={`${active ? "Deactivate" : "Activate"} ${productName}`} />
+      {active ? (
+        <ConfirmationDialog
+          title="Deactivate product?"
+          description={`${productName} will be hidden from the storefront.`}
+          confirmLabel="Deactivate"
+          destructive
+          onConfirm={() => updateStatus(false)}
+          trigger={<Switch checked onCheckedChange={() => undefined} disabled={pending} aria-label={`Deactivate ${productName}`} />}
+        />
+      ) : (
+        <Switch checked={false} onCheckedChange={updateStatus} disabled={pending} aria-label={`Activate ${productName}`} />
+      )}
       <span className={cn("inline-flex min-w-16 justify-center rounded-md border px-2 py-1 text-xs font-bold", active ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-slate-100 text-slate-600")}>
         {active ? "Active" : "Inactive"}
       </span>

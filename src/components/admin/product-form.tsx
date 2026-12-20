@@ -7,17 +7,23 @@ import { createPortal, useFormStatus } from "react-dom";
 import { saveProductAction } from "@/app/admin/actions";
 import { ProductFormFields, type ProductValue } from "@/components/admin/product-form-fields";
 import { ValidatedForm } from "@/components/admin/validated-form";
+import { ConfirmationDialog } from "@/components/common/confirmation-dialog";
 import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
 
-function ProductFormActions({ isDirty }: { isDirty: boolean }) {
+function ProductFormActions({ isDirty, onDiscard }: { isDirty: boolean; onDiscard: () => void }) {
   const { pending } = useFormStatus();
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      <Button type="reset" form="product-edit-form" variant="outline" disabled={!isDirty || pending}>
-        <RotateCcw className="size-4" />Discard changes
-      </Button>
+      <ConfirmationDialog
+        title="Discard changes?"
+        description="Your unsaved product changes will be lost."
+        confirmLabel="Discard changes"
+        destructive
+        onConfirm={onDiscard}
+        trigger={<Button type="button" variant="outline" disabled={!isDirty || pending}><RotateCcw className="size-4" />Discard changes</Button>}
+      />
       <SubmitButton form="product-edit-form" variant="lime" pendingLabel="Saving product…" disabled={!isDirty}><Save className="size-4" />Save product</SubmitButton>
     </div>
   );
@@ -63,11 +69,15 @@ export function ProductForm({ product = {} }: { product?: ProductValue }) {
     setResetVersion((version) => version + 1);
   };
 
+  const confirmDiscard = () => {
+    formRef.current?.reset();
+  };
+
   return (
     <ValidatedForm id="product-edit-form" formRef={formRef} validation="product" action={action} onChange={updateDirtyState} onReset={discardChanges} className="grid gap-6 rounded-2xl bg-white p-5 shadow-sm lg:p-7">
       <ProductFormFields key={resetVersion} product={product} showStatusFields={false} />
       {actionsContainer && createPortal(
-        <ProductFormActions isDirty={isDirty} />,
+        <ProductFormActions isDirty={isDirty} onDiscard={confirmDiscard} />,
         actionsContainer,
       )}
     </ValidatedForm>

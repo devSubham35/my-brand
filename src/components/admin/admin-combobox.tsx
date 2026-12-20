@@ -108,7 +108,10 @@ export function AdminCombobox({
                   <CommandItem
                     key={option.value}
                     value={`${option.label} ${option.value}`}
-                    className={cn(value === option.value && "bg-accent text-accent-foreground data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground")}
+                    className={cn(
+                      "data-[selected=true]:bg-primary/8 data-[selected=true]:text-primary",
+                      value === option.value && "bg-accent text-accent-foreground data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground",
+                    )}
                     onSelect={() => {
                       setValue(option.value);
                       setInvalid(false);

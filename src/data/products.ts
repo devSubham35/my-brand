@@ -12,11 +12,26 @@ const productImageUrl = sql<string>`coalesce(
   (
     select '/api/product-images/' || ${productImages.id}::text
     from ${productImages}
-    where ${productImages.productId} = ${products.id}
+    where ${productImages.productId} = ${products}.${products.id}
     order by ${productImages.isPrimary} desc, ${productImages.position} asc, ${productImages.id} asc
     limit 1
   ),
   '/images/products/' || ${products.slug} || '.webp'
+)`;
+
+const productGalleryImages = sql<Array<{ url: string; alt: string }>>`coalesce(
+  (
+    select json_agg(
+      json_build_object(
+        'url', '/api/product-images/' || ${productImages.id}::text,
+        'alt', ${productImages.altText}
+      )
+      order by ${productImages.isPrimary} desc, ${productImages.position} asc, ${productImages.id} asc
+    )
+    from ${productImages}
+    where ${productImages.productId} = ${products}.${products.id}
+  ),
+  '[]'::json
 )`;
 
 const productCardSelection = {
@@ -25,6 +40,7 @@ const productCardSelection = {
   name: products.name,
   description: products.description,
   imageUrl: productImageUrl,
+  galleryImages: productGalleryImages,
   pricePaise: products.pricePaise,
   compareAtPricePaise: products.compareAtPricePaise,
   packSizeGrams: products.packSizeGrams,
@@ -37,6 +53,7 @@ export type ProductCardData = {
   name: string;
   description: string;
   imageUrl: string;
+  galleryImages: Array<{ url: string; alt: string }>;
   pricePaise: number;
   compareAtPricePaise: number | null;
   packSizeGrams: number;
@@ -48,7 +65,6 @@ export type ProductNavigationData = Pick<ProductCardData, "id" | "slug" | "name"
 export type ProductDetailData = ProductCardData & {
   ingredients: string[];
   nutrition: (typeof products.$inferSelect)["nutrition"];
-  galleryImages: Array<{ url: string; alt: string }>;
 };
 
 const getCachedProducts = unstable_cache(async (): Promise<ProductCardData[]> => {
@@ -57,7 +73,7 @@ const getCachedProducts = unstable_cache(async (): Promise<ProductCardData[]> =>
     .from(products)
     .where(eq(products.active, true))
     .orderBy(desc(products.stockQuantity), asc(products.name));
-}, ["storefront-products-v5"], { tags: [PRODUCTS_CACHE_TAG], revalidate: 300 });
+}, ["storefront-products-v8"], { tags: [PRODUCTS_CACHE_TAG], revalidate: 300 });
 
 export const getProducts = cache(getCachedProducts);
 
@@ -69,7 +85,7 @@ const getCachedFeaturedProducts = unstable_cache(
       .where(and(eq(products.active, true), eq(products.featured, true)))
       .orderBy(desc(products.stockQuantity), asc(products.name))
       .limit(3);
-  }, ["storefront-featured-products-v5"], { tags: [PRODUCTS_CACHE_TAG], revalidate: 300 },
+  }, ["storefront-featured-products-v8"], { tags: [PRODUCTS_CACHE_TAG], revalidate: 300 },
 );
 
 export const getFeaturedProducts = cache(getCachedFeaturedProducts);
@@ -112,7 +128,7 @@ const getCachedProductBySlug = unstable_cache(
         ? images.map((image) => ({ url: `/api/product-images/${image.id}`, alt: image.alt }))
         : [{ url: product.imageUrl, alt: `${product.name} makhana pack` }],
     };
-  }, ["storefront-product-by-slug-v5"], { tags: [PRODUCTS_CACHE_TAG], revalidate: 300 },
+  }, ["storefront-product-by-slug-v8"], { tags: [PRODUCTS_CACHE_TAG], revalidate: 300 },
 );
 
 export const getProductBySlug = cache(getCachedProductBySlug);

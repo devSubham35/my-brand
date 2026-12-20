@@ -1,39 +1,60 @@
 import Link from "next/link";
-import { ArrowUpRight, PackageX } from "lucide-react";
+import { PackageX, Star } from "lucide-react";
 
 import { AddToCartButton } from "@/components/products/add-to-cart-button";
-import { ProductImage } from "@/components/products/product-image";
+import { ProductCardGallery } from "@/components/products/product-card-gallery";
 import { Button } from "@/components/ui/button";
+import { WishlistButton } from "@/components/wishlist/wishlist-button";
 import type { ProductCardData } from "@/data/products";
 import { formatPrice } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
-type ProductCardProps = { product: ProductCardData; priority?: boolean };
+type ProductCardProps = { product: ProductCardData; priority?: boolean; className?: string };
 
-export function ProductCard({ product, priority = false }: ProductCardProps) {
+export function ProductCard({ product, priority = false, className }: ProductCardProps) {
   const inStock = product.stockQuantity > 0;
+  const hasDiscount = product.compareAtPricePaise !== null && product.compareAtPricePaise > product.pricePaise;
+  const discountPercent = hasDiscount
+    ? Math.round(((product.compareAtPricePaise! - product.pricePaise) / product.compareAtPricePaise!) * 100)
+    : 0;
+  const galleryImages = product.galleryImages.length > 0
+    ? product.galleryImages
+    : [{ url: product.imageUrl, alt: `${product.name} makhana pack and serving bowl` }];
+  const productHref = `/products/${product.slug}`;
 
   return (
-    <article className="group flex min-w-0 flex-col overflow-hidden rounded-[1.75rem] border border-primary/10 bg-white shadow-[0_12px_40px_rgba(24,61,43,0.07)] transition duration-300 hover:-translate-y-1 hover:border-primary/20 hover:shadow-[0_20px_50px_rgba(24,61,43,0.12)] sm:rounded-[2rem]">
-      <Link href={`/products/${product.slug}`} className="relative block aspect-[4/3] overflow-hidden bg-secondary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-accent">
-        <ProductImage src={product.imageUrl} alt={`${product.name} makhana pack and serving bowl`} fill priority={priority} sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw" className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.045]" />
-        <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-4 sm:p-5">
-          <span className="rounded-full border border-primary/10 bg-background/92 px-3 py-1.5 text-[0.62rem] font-black uppercase tracking-[0.12em] text-primary shadow-sm backdrop-blur">{product.packSizeGrams} g</span>
-          {!inStock && <span className="rounded-full bg-primary px-3 py-1.5 text-[0.62rem] font-black uppercase tracking-[0.12em] text-background shadow-sm">Sold out</span>}
-        </div>
-      </Link>
-      <div className="flex flex-1 flex-col p-5 sm:p-6">
+    <article className={cn("group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[1.75rem] border border-primary/10 bg-white shadow-[0_12px_34px_rgba(24,61,43,0.08)] transition duration-300 hover:-translate-y-1 hover:border-primary/20 hover:shadow-[0_18px_44px_rgba(24,61,43,0.12)]", className)}>
+      <ProductCardGallery images={galleryImages} productName={product.name} productHref={productHref} priority={priority} />
+      {!inStock && <span className="pointer-events-none absolute right-4 top-4 rounded-full bg-primary px-3 py-1.5 text-[0.65rem] font-black uppercase tracking-[0.1em] text-background shadow-sm">Sold out</span>}
+      <div className="flex flex-1 flex-col p-5">
         <div className="flex items-start justify-between gap-3">
-          <Link href={`/products/${product.slug}`} className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><h3 className="text-xl font-black tracking-[-0.04em] text-primary transition-colors hover:text-primary/70 sm:text-2xl">{product.name}</h3></Link>
-          <ArrowUpRight className="mt-1 size-4 shrink-0 text-primary/30 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary" aria-hidden="true" />
+          <Link href={productHref} className="min-w-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <h3 className="text-lg font-black tracking-[-0.03em] text-primary transition-colors hover:text-primary/70">{product.name}</h3>
+          </Link>
+          <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-xs font-black text-primary">{product.packSizeGrams} g</span>
         </div>
-        <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted-foreground">{product.description}</p>
-        <div className="mt-auto flex items-end justify-between gap-4 pt-6">
-          <span><small className="block text-[0.62rem] font-black uppercase tracking-[0.14em] text-primary/45">Price</small><strong className="mt-0.5 block text-xl font-black text-primary">{formatPrice(product.pricePaise)}</strong></span>
-          {inStock ? (
-            <AddToCartButton product={product} size="sm" className="shrink-0" />
-          ) : (
-            <Button type="button" size="sm" disabled className="shrink-0"><PackageX className="size-4" />Sold out</Button>
-          )}
+
+        <div className="mt-2.5 flex items-center gap-1.5 text-xs">
+          <Star className="size-3.5 fill-amber-400 text-amber-500" aria-hidden="true" />
+          <span className="font-bold text-primary">New</span>
+          <span className="text-muted-foreground">(No reviews yet)</span>
+        </div>
+
+        <div className="mt-auto pt-5">
+          <div className="flex min-h-8 flex-wrap items-center gap-2">
+            <strong className="text-2xl font-black leading-none text-primary">{formatPrice(product.pricePaise)}</strong>
+            {hasDiscount && <del className="text-sm font-semibold text-muted-foreground">{formatPrice(product.compareAtPricePaise!)}</del>}
+            {hasDiscount && <span className="rounded-full bg-accent/20 px-2.5 py-1 text-[0.65rem] font-black text-primary">Save {discountPercent}%</span>}
+          </div>
+
+          <div className="mt-4 flex gap-2">
+            <WishlistButton productId={product.id} productName={product.name} />
+            {inStock ? (
+              <AddToCartButton product={product} label="Add to cart" icon="cart" className="h-11 min-w-0 flex-1 text-sm shadow-sm" />
+            ) : (
+              <Button type="button" disabled className="h-11 min-w-0 flex-1 text-sm"><PackageX className="size-4" />Sold out</Button>
+            )}
+          </div>
         </div>
       </div>
     </article>

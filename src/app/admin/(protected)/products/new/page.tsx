@@ -1,5 +1,8 @@
 import { redirect } from "next/navigation";
 
-export default function NewProductPage() {
-  redirect("/admin/products");
+import { requireAdminPage } from "@/server/admin/auth";
+
+export default async function NewProductPage() {
+  await requireAdminPage();
+  redirect("/admin/products?create=1");
 }

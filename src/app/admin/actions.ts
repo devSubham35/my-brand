@@ -75,14 +75,14 @@ export async function createProductModalAction(formData: FormData): Promise<Crea
 
 export async function saveProductAction(productId: string | undefined, formData: FormData) {
   const admin = await requireAdmin();
-  let destination = productId ? `/admin/products/${productId}/edit` : "/admin/products/new";
+  let destination = productId ? `/admin/products?edit=${encodeURIComponent(productId)}` : "/admin/products?create=1";
   try {
     const input = parseProductFormData(formData);
     const savedId = await saveProduct(admin, input, productId);
     updateTag(PRODUCTS_CACHE_TAG);
     revalidatePath("/admin/products");
     revalidatePath("/products");
-    destination = `/admin/products/${savedId}/edit`;
+    destination = `/admin/products?edit=${encodeURIComponent(savedId)}`;
   } catch (error: unknown) {
     redirect(withMessage(destination, "error", errorMessage(error)));
   }

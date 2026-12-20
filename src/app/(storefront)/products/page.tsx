@@ -33,8 +33,14 @@ export default async function ProductsPage() {
           </div>
 
           {products.length > 0 ? (
-            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {products.map((product, index) => <ProductCard key={product.id} product={product} priority={index < 2} />)}
+            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {products.map((product, index) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  priority={index < 4}
+                />
+              ))}
             </div>
           ) : (
             <div className="flex min-h-72 flex-col items-center justify-center rounded-[2rem] border border-dashed border-primary/20 text-center">

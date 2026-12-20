@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { ConfirmationDialog } from "@/components/common/confirmation-dialog";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -136,7 +137,7 @@ function ProductImageManagerContent({ productId, images }: { productId: string; 
   }
 
   async function remove(image: ManagedImage) {
-    if (image.is_primary || !window.confirm("Delete this unused gallery image?")) return;
+    if (image.is_primary) return;
     try {
       await deleteMutation.mutateAsync(image.id);
       toast.success("Image deleted.");
@@ -221,9 +222,19 @@ function ProductImageManagerContent({ productId, images }: { productId: string; 
               {image.is_primary ? (
                 <span className="absolute left-2 top-2 rounded-md bg-accent px-2 py-1 text-[0.6rem] font-black uppercase text-primary">Primary</span>
               ) : (
-                <Button type="button" variant="ghost" size="icon" disabled={pendingAction !== null} aria-busy={pendingAction === image.id} aria-label={`Delete ${image.alt_text}`} onClick={() => void remove(image)} className="absolute right-2 top-2 size-8 bg-white text-red-700 shadow">
-                  {pendingAction === image.id ? <LoaderCircle className="size-3 animate-spin" /> : <Trash2 className="size-3" />}
-                </Button>
+                <ConfirmationDialog
+                  title="Delete image?"
+                  description="This image will be permanently removed from the product gallery."
+                  confirmLabel="Delete image"
+                  pendingLabel="Deleting…"
+                  destructive
+                  onConfirm={() => remove(image)}
+                  trigger={
+                    <Button type="button" variant="ghost" size="icon" disabled={pendingAction !== null} aria-busy={pendingAction === image.id} aria-label={`Delete ${image.alt_text}`} className="absolute right-2 top-2 size-8 bg-white text-red-700 shadow">
+                      {pendingAction === image.id ? <LoaderCircle className="size-3 animate-spin" /> : <Trash2 className="size-3" />}
+                    </Button>
+                  }
+                />
               )}
             </div>
           ))}

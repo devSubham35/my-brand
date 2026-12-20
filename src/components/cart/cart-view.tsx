@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { Minus, Plus, ShoppingBag } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ProductImage } from "@/components/products/product-image";
+import { RemoveCartItemButton } from "@/components/cart/remove-cart-item-button";
 import { useCartDetails } from "@/hooks/use-cart-details";
 import { formatPrice } from "@/lib/format";
 import { MAX_CART_QUANTITY } from "@/stores/cart-store";
@@ -69,7 +69,7 @@ export function CartView() {
                     <Link href={`/products/${product.slug}`} className="text-xl font-black tracking-[-0.035em] text-primary hover:text-primary/70">{product.name}</Link>
                     <p className="mt-1 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">{product.packSizeGrams} g pack</p>
                   </div>
-                  <Button type="button" variant="ghost" size="icon" onClick={() => { removeItem(product.id); toast.success(`${product.name} removed from your bag.`); }} className="size-9 shrink-0 text-muted-foreground hover:text-primary" aria-label={`Remove ${product.name}`}><Trash2 className="size-4" /></Button>
+                  <RemoveCartItemButton productName={product.name} size="default" onRemove={() => removeItem(product.id)} className="size-9" />
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center rounded-lg border border-primary/15">
@@ -90,7 +90,7 @@ export function CartView() {
               <h2 className="font-black text-red-950">A saved product is no longer available.</h2>
               <p className="mt-1 text-sm text-red-900/65">Remove it from the bag before checkout.</p>
             </div>
-            <Button type="button" variant="ghost" size="icon" onClick={() => { removeItem(item.productId); toast.success("Unavailable item removed from your bag."); }} className="size-10 shrink-0 text-red-900 hover:bg-red-100" aria-label="Remove unavailable item"><Trash2 className="size-4" /></Button>
+            <RemoveCartItemButton productName="Unavailable item" unavailable size="default" onRemove={() => removeItem(item.productId)} className="text-red-900 hover:bg-red-100" />
           </article>
         ))}
       </div>

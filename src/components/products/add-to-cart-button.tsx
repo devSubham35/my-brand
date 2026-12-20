@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Plus } from "lucide-react";
+import { Check, Plus, ShoppingCart } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -15,9 +15,11 @@ type AddToCartButtonProps = {
   disabled?: boolean;
   className?: string;
   size?: "sm" | "default" | "lg";
+  label?: string;
+  icon?: "plus" | "cart";
 };
 
-export function AddToCartButton({ product, quantity = 1, disabled = false, className, size = "default" }: AddToCartButtonProps) {
+export function AddToCartButton({ product, quantity = 1, disabled = false, className, size = "default", label = "Add to bag", icon = "plus" }: AddToCartButtonProps) {
   const addItem = useCartStore((state) => state.addItem);
   const [added, setAdded] = useState(false);
 
@@ -32,7 +34,7 @@ export function AddToCartButton({ product, quantity = 1, disabled = false, class
 
   return (
     <Button type="button" size={size} disabled={disabled} onClick={handleAdd} className={cn(className)} aria-label={`Add ${quantity} ${product.name} to cart`}>
-      {added ? <>Added <Check className="size-4" /></> : <>Add to bag <Plus className="size-4" /></>}
+      {added ? <>Added <Check className="size-4" /></> : <>{icon === "cart" ? <ShoppingCart className="size-5" /> : <Plus className="size-4" />}{label}</>}
     </Button>
   );
 }

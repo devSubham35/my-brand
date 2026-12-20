@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { CartDrawer } from "@/components/cart/cart-drawer";
 import { Button } from "@/components/ui/button";
+import { WishlistDrawer } from "@/components/wishlist/wishlist-drawer";
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { isStorefrontNavigationActive, storefrontNavigationItems } from "@/config/storefront-navigation";
@@ -112,6 +113,7 @@ export function SiteHeader({ shopProducts }: { shopProducts: ShopProductLink[] }
             </DropdownMenuContent>
           </DropdownMenu>
 
+          <WishlistDrawer />
           <CartDrawer />
 
           <Dialog open={menuOpen} onOpenChange={updateMobileMenu}>

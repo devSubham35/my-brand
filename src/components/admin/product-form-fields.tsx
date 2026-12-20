@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -55,9 +56,22 @@ export function ProductStatusFields({ product = {}, formId }: { product?: Produc
         <Checkbox id="featured" checked={featured} onCheckedChange={(checked) => { setFeatured(checked === true); notifyFormChange(); }} />
         <Label htmlFor="featured">Featured product</Label>
       </div>
-      <div className="flex items-center gap-2">
-        <Checkbox id="active" checked={active} onCheckedChange={(checked) => { setActive(checked === true); notifyFormChange(); }} />
-        <Label htmlFor="active">Available on storefront</Label>
+      <div className="flex items-center justify-between gap-4 rounded-lg border border-primary/10 bg-muted/35 px-3 py-2.5">
+        <div className="min-w-0">
+          <Label htmlFor="active" className="cursor-pointer font-bold">Available on storefront</Label>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {active ? "Active and visible to customers" : "Inactive and hidden from customers"}
+          </p>
+        </div>
+        <Switch
+          id="active"
+          checked={active}
+          aria-label="Product status"
+          onCheckedChange={(checked) => {
+            setActive(checked);
+            notifyFormChange();
+          }}
+        />
       </div>
     </div>
   );

@@ -95,10 +95,20 @@ async function run() {
 
   const { useCartStore } = await import("../src/stores/cart-store");
   const cartProductId = randomUUID();
+  const cartProduct = {
+    id: cartProductId,
+    slug: "customer-auth-test-product",
+    name: "Customer auth test product",
+    description: "A local cart snapshot used by the customer auth test.",
+    imageUrl: "/images/products/customer-auth-test.webp",
+    pricePaise: 19900,
+    packSizeGrams: 70,
+    stockQuantity: 10,
+  };
   useCartStore.getState().clearCart();
-  useCartStore.getState().addItem(cartProductId, 2);
+  useCartStore.getState().addItem(cartProduct, 2);
   useCartStore.getState().setQuantity(cartProductId, 4);
-  assert.deepEqual(useCartStore.getState().items, [{ productId: cartProductId, quantity: 4 }]);
+  assert.deepEqual(useCartStore.getState().items, [{ productId: cartProductId, quantity: 4, product: cartProduct }]);
   assert.match(browserStorage.get("phoolpop-cart") ?? "", new RegExp(cartProductId));
   const persistedCart = browserStorage.get("phoolpop-cart");
   results.push("guest cart add, update and persistence: PASS");

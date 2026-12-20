@@ -1,36 +1,32 @@
 "use client";
 
-import { LoaderCircle, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { toast } from "sonner";
 
+import { ConfirmationDialog } from "@/components/common/confirmation-dialog";
 import { authClient } from "@/lib/auth/client";
 
 export function AdminLogoutButton() {
   const router = useRouter();
-  const [pending, setPending] = useState(false);
 
   return (
-    <button
-      type="button"
-      disabled={pending}
-      onClick={() => {
-        setPending(true);
-        void authClient.signOut()
-          .then(() => {
-            toast.success("Signed out successfully.");
-          })
-          .catch(() => toast.error("Sign out could not be completed."))
-          .finally(() => {
-            router.replace("/admin/login");
-            router.refresh();
-            setPending(false);
-          });
+    <ConfirmationDialog
+      title="Sign out?"
+      description="You will need to sign in again to access the admin area."
+      confirmLabel="Sign out"
+      pendingLabel="Signing out…"
+      onConfirm={async () => {
+        try {
+          await authClient.signOut();
+          toast.success("Signed out successfully.");
+          router.replace("/admin/login");
+          router.refresh();
+        } catch {
+          toast.error("Sign out could not be completed.");
+        }
       }}
-      className="flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-bold text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
-    >
-      {pending ? <LoaderCircle className="size-4 animate-spin" /> : <LogOut className="size-4" />} {pending ? "Signing out…" : "Logout"}
-    </button>
+      trigger={<button type="button" className="flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-bold text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><LogOut className="size-4" />Logout</button>}
+    />
   );
 }

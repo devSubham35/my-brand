@@ -28,6 +28,23 @@ const productColumns: DataTableColumn<AdminProductRow>[] = [
   { id: "physical", header: "Physical", sortValue: (product) => product.stockQuantity, cell: (product) => product.stockQuantity },
   { id: "reserved", header: "Reserved", sortValue: (product) => product.reservedQuantity, cell: (product) => product.reservedQuantity },
   { id: "available", header: "Available", sortValue: (product) => product.stockQuantity - product.reservedQuantity, className: "font-bold", cell: (product) => product.stockQuantity - product.reservedQuantity },
+  {
+    id: "stockStatus",
+    header: "Stock status",
+    sortValue: (product) => product.stockQuantity - product.reservedQuantity,
+    cell: (product) => {
+      const inStock = product.stockQuantity - product.reservedQuantity > 0;
+      return (
+        <span className={inStock
+          ? "inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-800"
+          : "inline-flex items-center gap-1.5 rounded-md border border-red-200 bg-red-50 px-2 py-1 text-xs font-bold text-red-700"
+        }>
+          <span className={inStock ? "size-1.5 rounded-full bg-emerald-500" : "size-1.5 rounded-full bg-red-500"} aria-hidden="true" />
+          {inStock ? "In stock" : "Out of stock"}
+        </span>
+      );
+    },
+  },
   { id: "status", header: "Status", sortValue: (product) => product.active, cell: (product) => <ProductStatusToggle productId={product.id} productName={product.name} initialActive={product.active} /> },
   {
     id: "actions",
@@ -36,14 +53,14 @@ const productColumns: DataTableColumn<AdminProductRow>[] = [
     className: "text-right",
     cell: (product) => (
       <div className="flex justify-end gap-2">
-        <Button asChild size="sm" variant="outline"><Link href={`/admin/products/${product.id}/edit`}><Pencil className="size-3" />Edit</Link></Button>
+        <Button asChild size="sm" variant="outline"><Link href={`/admin/products?edit=${product.id}`}><Pencil className="size-3" />Edit</Link></Button>
       </div>
     ),
   },
 ];
 
 export function ProductsDataTable({ data }: { data: AdminProductRow[] }) {
-  return <DataTable caption="Product catalogue" columns={productColumns} data={data} emptyMessage="No products match these filters." getRowId={(row) => row.id} className="min-w-[760px]" />;
+  return <DataTable caption="Product catalogue" columns={productColumns} data={data} emptyMessage="No products match these filters." getRowId={(row) => row.id} className="min-w-[880px]" />;
 }
 
 export type AdminOrderRow = {
