@@ -4,8 +4,6 @@ import { PhaseOnePreview } from "@/components/sections/phase-one-preview";
 import { TestimonialsSection } from "@/components/sections/testimonials-section";
 import { getFeaturedProducts } from "@/data/products";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };

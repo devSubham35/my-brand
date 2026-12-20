@@ -1,6 +1,7 @@
 import "server-only";
 
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { z } from "zod";
 
 import { auth } from "@/lib/auth/server";
@@ -19,7 +20,7 @@ export class CustomerAuthorizationError extends Error {
   }
 }
 
-export async function getCustomerIdentity(): Promise<CustomerIdentity | null> {
+export const getCustomerIdentity = cache(async (): Promise<CustomerIdentity | null> => {
   const { data: session } = await auth.getSession();
   const parsed = z
     .object({
@@ -34,13 +35,13 @@ export async function getCustomerIdentity(): Promise<CustomerIdentity | null> {
     name: parsed.data.name,
     email: parsed.data.email.toLowerCase(),
   };
-}
+});
 
-export async function requireCustomer(): Promise<CustomerIdentity> {
+export const requireCustomer = cache(async (): Promise<CustomerIdentity> => {
   const customer = await getCustomerIdentity();
   if (!customer) throw new CustomerAuthorizationError();
   return customer;
-}
+});
 
 export async function requireCustomerPage(returnTo: string): Promise<CustomerIdentity> {
   const customer = await getCustomerIdentity();

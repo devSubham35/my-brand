@@ -86,10 +86,10 @@ async function createFixture(options?: {
 
   await pool.query(
     `INSERT INTO products
-      (id, slug, name, description, image_url, price_paise, pack_size_grams,
+      (id, slug, name, description, price_paise, pack_size_grams,
        ingredients, stock_quantity, featured, active, created_at, updated_at)
      VALUES ($1, $2, 'Payment Test Product', 'Temporary payment fixture',
-       '/images/products/pudina-punch.svg', $3, 70, ARRAY['makhana'], $4,
+       $3, 70, ARRAY['makhana'], $4,
        false, true, now(), now())`,
     [productId, `${prefix.toLowerCase()}-${productId.slice(0, 8)}`, amountPaise, options?.stock ?? 5],
   );

@@ -11,8 +11,6 @@ import { getSiteUrl } from "@/lib/site-url";
 
 type ProductPageProps = { params: Promise<{ slug: string }> };
 
-export const dynamic = "force-dynamic";
-
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
@@ -46,6 +44,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
       ]
     : [];
   const productUrl = new URL(`/products/${product.slug}`, getSiteUrl()).toString();
+  const savingsPaise = product.compareAtPricePaise !== null && product.compareAtPricePaise > product.pricePaise
+    ? product.compareAtPricePaise - product.pricePaise
+    : null;
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -72,19 +73,27 @@ export default async function ProductPage({ params }: ProductPageProps) {
       <div className="mx-auto max-w-7xl">
         <Link href="/products" className="inline-flex items-center gap-2 text-sm font-bold text-primary/65 hover:text-primary"><ArrowLeft className="size-4" /> Back to all flavours</Link>
 
-        <div className="mt-6 grid gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:items-start">
+        <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] lg:items-start lg:justify-center lg:gap-10">
           <ProductGallery images={product.galleryImages} productName={product.name} />
 
           <div className="lg:sticky lg:top-28">
             <div className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.18em] text-primary/55"><Leaf className="size-4 text-accent" /> Makhana · {product.packSizeGrams} g</div>
-            <h1 className="mt-4 font-display text-6xl uppercase leading-[0.86] tracking-[-0.07em] text-primary sm:text-7xl">{product.name}</h1>
-            <p className="mt-6 text-2xl font-black text-primary">{formatPrice(product.pricePaise)}</p>
-            <p className="mt-6 text-base leading-8 text-muted-foreground">{product.description}</p>
-            <div className="mt-6 flex items-center gap-2 text-sm font-bold text-primary">
-              <CheckCircle2 className={`size-5 ${product.stockQuantity > 0 ? "text-accent" : "text-muted-foreground"}`} />
+            <h1 className="mt-4 max-w-3xl font-display text-5xl uppercase leading-[0.9] tracking-[-0.06em] text-primary sm:text-6xl">{product.name}</h1>
+            <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <p className="text-3xl font-black tracking-tight text-primary">{formatPrice(product.pricePaise)}</p>
+              {savingsPaise !== null && product.compareAtPricePaise !== null && (
+                <>
+                  <del className="text-base font-semibold text-muted-foreground/80">{formatPrice(product.compareAtPricePaise)}</del>
+                  <span className="rounded-md bg-accent/15 px-2 py-1 text-xs font-black text-primary">Save {formatPrice(savingsPaise)}</span>
+                </>
+              )}
+            </div>
+            <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground">{product.description}</p>
+            <div className="mt-5 inline-flex items-center gap-2 rounded-md bg-primary/[0.05] px-3 py-2 text-sm font-bold text-primary">
+              <CheckCircle2 className={`size-4 ${product.stockQuantity > 0 ? "text-accent" : "text-muted-foreground"}`} />
               {product.stockQuantity > 0 ? `${product.stockQuantity} packs ready to ship` : "Back soon"}
             </div>
-            <div className="mt-8"><ProductPurchase productId={product.id} productName={product.name} stockQuantity={product.stockQuantity} /></div>
+            <div className="mt-6 border-t border-primary/10 pt-6"><ProductPurchase product={{ id: product.id, slug: product.slug, name: product.name, description: product.description, imageUrl: product.galleryImages[0]?.url ?? product.imageUrl, pricePaise: product.pricePaise, packSizeGrams: product.packSizeGrams, stockQuantity: product.stockQuantity }} /></div>
 
             <div className="mt-10 grid gap-8 border-t border-primary/10 pt-8 sm:grid-cols-2">
               <div>

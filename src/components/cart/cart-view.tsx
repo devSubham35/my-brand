@@ -20,6 +20,7 @@ export function CartView() {
     unavailableItems,
     canCheckout,
     subtotalPaise,
+    hasLocalDetails,
   } = useCartDetails();
   if (items.length === 0) {
     return (
@@ -32,7 +33,7 @@ export function CartView() {
     );
   }
 
-  if (productsQuery.isPending) {
+  if (productsQuery.isPending && !hasLocalDetails) {
     return (
       <div className="space-y-4" aria-label="Loading shopping cart">
         {Array.from({ length: Math.max(items.length, 2) }, (_, index) => (
@@ -42,7 +43,7 @@ export function CartView() {
     );
   }
 
-  if (productsQuery.isError) {
+  if (productsQuery.isError && !hasLocalDetails) {
     return (
       <div className="rounded-[2rem] border border-primary/10 bg-card p-10 text-center">
         <h2 className="text-2xl font-black text-primary">Your bag could not be refreshed.</h2>
@@ -97,11 +98,13 @@ export function CartView() {
       <aside className="rounded-[2rem] bg-primary p-7 text-primary-foreground lg:sticky lg:top-28">
         <p className="text-xs font-black uppercase tracking-[0.18em] text-accent">Order summary</p>
         <div className="mt-7 flex justify-between border-b border-primary-foreground/15 pb-5 text-sm"><span className="text-primary-foreground/65">Subtotal</span><span className="font-black">{formatPrice(subtotalPaise)}</span></div>
-        <p className="mt-5 text-xs leading-5 text-primary-foreground/55">Prices and stock were refreshed from the server. Checkout will verify them again before creating an order.</p>
+        <p className="mt-5 text-xs leading-5 text-primary-foreground/55">{productsQuery.isFetching ? "Checking current prices and stock…" : productsQuery.isError ? "Your saved bag is available, but server validation must succeed before checkout." : "Prices and stock were refreshed from the server. Checkout will verify them again before creating an order."}</p>
         {canCheckout ? (
           <Button variant="lime" size="lg" className="mt-7 w-full" asChild><Link href="/checkout">Continue to checkout</Link></Button>
+        ) : productsQuery.isError ? (
+          <Button variant="lime" size="lg" className="mt-7 w-full" onClick={() => void productsQuery.refetch()} disabled={productsQuery.isFetching}>{productsQuery.isFetching ? "Refreshing…" : "Retry validation"}</Button>
         ) : (
-          <Button variant="lime" size="lg" className="mt-7 w-full" disabled>Resolve bag issues</Button>
+          <Button variant="lime" size="lg" className="mt-7 w-full" disabled>{productsQuery.isFetching ? "Checking bag…" : "Resolve bag issues"}</Button>
         )}
         <Link href="/products" className="mt-5 block text-center text-xs font-bold text-primary-foreground/60 hover:text-primary-foreground">Keep shopping</Link>
       </aside>

@@ -4,9 +4,13 @@ const requiredInteger = (message: string, minimum = 0) => z.preprocess(
   (value) => value === "" || value === null ? undefined : value,
   z.coerce.number({ error: message }).int(message).min(minimum, message),
 );
-const optionalInteger = z.preprocess(
+const requiredRupees = (message: string) => z.preprocess(
   (value) => value === "" || value === null ? undefined : value,
-  z.coerce.number().int().nonnegative().optional(),
+  z.coerce.number({ error: message }).positive(message).multipleOf(0.01, "Use no more than 2 decimal places."),
+);
+const optionalRupees = z.preprocess(
+  (value) => value === "" || value === null ? undefined : value,
+  z.coerce.number().nonnegative().multipleOf(0.01, "Use no more than 2 decimal places.").optional(),
 );
 const optionalNutrition = z.preprocess(
   (value) => value === "" || value === null ? undefined : value,
@@ -18,9 +22,8 @@ export const productAdminFormSchema = z.object({
   slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers and hyphens only.").max(120),
   sku: z.string().trim().max(64).optional().or(z.literal("")),
   description: z.string().trim().min(10, "Description must contain at least 10 characters.").max(4000),
-  imageUrl: z.string().trim().min(1, "Add a product image path or URL.").max(2000),
-  pricePaise: requiredInteger("Enter a valid selling price.", 1),
-  compareAtPricePaise: optionalInteger,
+  pricePaise: requiredRupees("Enter a valid selling price."),
+  compareAtPricePaise: optionalRupees,
   packSizeGrams: requiredInteger("Enter a valid pack size.", 1).pipe(z.number().max(10000)),
   ingredients: z.string().trim().min(1, "Add at least one ingredient.").refine((value) => value.split(",").filter((item) => item.trim()).length <= 50, "Use no more than 50 ingredients."),
   stockQuantity: requiredInteger("Enter a valid stock quantity."),
@@ -48,7 +51,7 @@ const search = z.string().trim().max(120, "Search must be 120 characters or fewe
 export const adminFormSchemas = {
   empty: z.object({}),
   inventorySearch: z.object({ q: search }),
-  productFilter: z.object({ q: search, status: z.enum(["all", "active", "archived", "in_stock", "out_of_stock"]) }),
+  productFilter: z.object({ q: search, status: z.enum(["all", "in_stock", "out_of_stock", "active", "inactive"]) }),
   paymentFilter: z.object({ q: search, status: z.enum(["all", "pending", "paid", "failed", "refunded"]) }),
   orderFilter: z.object({
     q: search,

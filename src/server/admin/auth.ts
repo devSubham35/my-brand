@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { z } from "zod";
 
 import { pool } from "@/db";
@@ -20,13 +21,15 @@ export class AdminAuthorizationError extends Error {
   }
 }
 
-export async function getAdminIdentity(): Promise<AdminIdentity | null> {
-  const { data: session } = await auth.getSession();
+const getAdminSession = cache(() => auth.getSession());
+
+export const getAdminIdentity = cache(async (): Promise<AdminIdentity | null> => {
+  const { data: session } = await getAdminSession();
   const userId = z.uuid().safeParse(session?.user?.id);
   if (!userId.success) return null;
 
   return getAdminIdentityForAuthUser(userId.data);
-}
+});
 
 export async function getAdminIdentityForAuthUser(
   authUserId: string,
@@ -52,8 +55,8 @@ export async function getAdminIdentityForAuthUser(
     : null;
 }
 
-export async function requireAdmin(): Promise<AdminIdentity> {
-  const { data: session } = await auth.getSession();
+export const requireAdmin = cache(async (): Promise<AdminIdentity> => {
+  const { data: session } = await getAdminSession();
   if (!session?.user) {
     throw new AdminAuthorizationError(401, "Authentication required.");
   }
@@ -62,7 +65,7 @@ export async function requireAdmin(): Promise<AdminIdentity> {
     throw new AdminAuthorizationError(403, "Administrator access required.");
   }
   return admin;
-}
+});
 
 export async function requireAdminPage(): Promise<AdminIdentity> {
   try {

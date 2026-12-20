@@ -24,9 +24,7 @@ export default async function PaymentsPage({
   return (
     <>
       <PageHeader
-        eyebrow="Gateway reconciliation"
         title="Payments"
-        description="Read-only payment state from verified callbacks and Razorpay webhooks. There is no manual paid override."
       />
       <ValidatedForm validation="paymentFilter" className="mb-5 grid items-end gap-3 rounded-2xl bg-white p-4 shadow-sm sm:grid-cols-[1fr_14rem_auto]">
         <div className="space-y-2"><Label htmlFor="payment-search">Search payments</Label><Input id="payment-search" name="q" className="h-11 rounded-xl bg-white" placeholder="Payment ID or order reference" defaultValue={query.q} /></div>

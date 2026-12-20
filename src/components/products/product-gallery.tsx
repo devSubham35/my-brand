@@ -12,14 +12,14 @@ export function ProductGallery({ images, productName }: { images: GalleryImage[]
   if (!selected) return null;
 
   return (
-    <div>
+    <div className="w-full max-w-[34rem]">
       <div className="relative aspect-square overflow-hidden rounded-[2.5rem] bg-secondary">
         <ProductImage
           src={selected.url}
           alt={selected.alt || `${productName} makhana`}
           fill
           priority
-          sizes="(max-width: 1024px) 100vw, 56vw"
+          sizes="(max-width: 1024px) 100vw, 544px"
           className="object-cover"
         />
       </div>
@@ -35,7 +35,7 @@ export function ProductGallery({ images, productName }: { images: GalleryImage[]
               className="relative aspect-square overflow-hidden rounded-2xl border-2 bg-secondary transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               style={{ borderColor: selectedIndex === index ? "var(--primary)" : "transparent" }}
             >
-              <ProductImage src={image.url} alt="" fill sizes="160px" className="object-cover" />
+              <ProductImage src={image.url} alt="" fill sizes="128px" className="object-cover" />
             </button>
           ))}
         </div>

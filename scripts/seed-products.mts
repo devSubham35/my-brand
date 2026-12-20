@@ -22,7 +22,6 @@ const launchProducts: Array<typeof products.$inferInsert> = [
     name: "Pudina Makhana",
     description:
       "Cooling mint, a bright squeeze of lime and just enough green chilli to keep every handful lively.",
-    imageUrl: "/images/products/pudina-punch.webp",
     pricePaise: 19900,
     packSizeGrams: 70,
     stockQuantity: 42,
@@ -50,7 +49,6 @@ const launchProducts: Array<typeof products.$inferInsert> = [
     name: "Tandoori Twist",
     description:
       "Smoky tandoori masala, tomato tang and a slow chilli warmth inspired by the best roadside dhabas.",
-    imageUrl: "/images/products/tandoori-twist.webp",
     pricePaise: 21900,
     packSizeGrams: 70,
     stockQuantity: 28,
@@ -78,7 +76,6 @@ const launchProducts: Array<typeof products.$inferInsert> = [
     name: "Cheesy Chaat",
     description:
       "Creamy cheddar comfort meets sharp, chatpata masala for a rich snack with a bright finish.",
-    imageUrl: "/images/products/cheesy-chaat.webp",
     pricePaise: 22900,
     packSizeGrams: 70,
     stockQuantity: 0,
@@ -113,7 +110,6 @@ try {
         set: {
           name: product.name,
           description: product.description,
-          imageUrl: product.imageUrl,
           pricePaise: product.pricePaise,
           packSizeGrams: product.packSizeGrams,
           stockQuantity: product.stockQuantity,

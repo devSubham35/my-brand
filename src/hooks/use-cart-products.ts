@@ -24,5 +24,6 @@ export function useCartProducts(productIds: string[]) {
     queryKey: ["cart-products", stableIds],
     queryFn: () => fetchCartProducts(stableIds),
     enabled: stableIds.length > 0,
+    staleTime: 30_000,
   });
 }

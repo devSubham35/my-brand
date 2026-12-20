@@ -5,25 +5,25 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import type { CartProduct } from "@/lib/cart-contract";
 import { cn } from "@/lib/utils";
 import { useCartStore } from "@/stores/cart-store";
 
 type AddToCartButtonProps = {
-  productId: string;
-  productName: string;
+  product: CartProduct;
   quantity?: number;
   disabled?: boolean;
   className?: string;
   size?: "sm" | "default" | "lg";
 };
 
-export function AddToCartButton({ productId, productName, quantity = 1, disabled = false, className, size = "default" }: AddToCartButtonProps) {
+export function AddToCartButton({ product, quantity = 1, disabled = false, className, size = "default" }: AddToCartButtonProps) {
   const addItem = useCartStore((state) => state.addItem);
   const [added, setAdded] = useState(false);
 
   const handleAdd = () => {
-    addItem(productId, quantity);
-    toast.success(`${productName} added to your bag.`, {
+    addItem(product, quantity);
+    toast.success(`${product.name} added to your bag.`, {
       description: `${quantity} ${quantity === 1 ? "item" : "items"} added.`,
     });
     setAdded(true);
@@ -31,7 +31,7 @@ export function AddToCartButton({ productId, productName, quantity = 1, disabled
   };
 
   return (
-    <Button type="button" size={size} disabled={disabled} onClick={handleAdd} className={cn(className)} aria-label={`Add ${quantity} ${productName} to cart`}>
+    <Button type="button" size={size} disabled={disabled} onClick={handleAdd} className={cn(className)} aria-label={`Add ${quantity} ${product.name} to cart`}>
       {added ? <>Added <Check className="size-4" /></> : <>Add to bag <Plus className="size-4" /></>}
     </Button>
   );

@@ -31,6 +31,7 @@ type AdminComboboxProps = {
   emptyMessage?: string;
   description?: string;
   required?: boolean;
+  onValueChange?: (value: string) => void;
   className?: string;
   labelClassName?: string;
 };
@@ -45,6 +46,7 @@ export function AdminCombobox({
   emptyMessage = "No option found.",
   description,
   required = false,
+  onValueChange,
   className,
   labelClassName,
 }: AdminComboboxProps) {
@@ -106,10 +108,12 @@ export function AdminCombobox({
                   <CommandItem
                     key={option.value}
                     value={`${option.label} ${option.value}`}
+                    className={cn(value === option.value && "bg-accent text-accent-foreground data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground")}
                     onSelect={() => {
                       setValue(option.value);
                       setInvalid(false);
                       setOpen(false);
+                      onValueChange?.(option.value);
                     }}
                   >
                     <Check className={cn("size-4", value === option.value ? "opacity-100" : "opacity-0")} />

@@ -81,6 +81,7 @@ function CartDrawerContents({ closeDrawer }: { closeDrawer: () => void }) {
     unavailableItems,
     canCheckout,
     subtotalPaise,
+    hasLocalDetails,
   } = useCartDetails();
 
   if (items.length === 0) {
@@ -94,7 +95,7 @@ function CartDrawerContents({ closeDrawer }: { closeDrawer: () => void }) {
     );
   }
 
-  if (productsQuery.isPending) {
+  if (productsQuery.isPending && !hasLocalDetails) {
     return (
       <div className="flex-1 space-y-4 overflow-hidden p-5" aria-label="Loading shopping bag">
         {Array.from({ length: Math.max(items.length, 2) }, (_, index) => <div key={index} className="h-28 animate-pulse rounded-2xl bg-muted" />)}
@@ -102,7 +103,7 @@ function CartDrawerContents({ closeDrawer }: { closeDrawer: () => void }) {
     );
   }
 
-  if (productsQuery.isError) {
+  if (productsQuery.isError && !hasLocalDetails) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
         <h2 className="text-2xl font-black text-primary">Your bag could not be refreshed.</h2>
@@ -152,11 +153,13 @@ function CartDrawerContents({ closeDrawer }: { closeDrawer: () => void }) {
       </div>
       <div className="shrink-0 border-t border-primary/10 bg-card p-5 shadow-[0_-12px_35px_rgba(24,61,43,0.08)] sm:p-6">
         <div className="flex items-center justify-between"><span className="text-sm font-bold text-muted-foreground">Subtotal</span><span className="text-xl font-black text-primary">{formatPrice(subtotalPaise)}</span></div>
-        <p className="mt-2 text-xs leading-5 text-muted-foreground">Taxes and shipping are calculated during checkout.</p>
+        <p className="mt-2 text-xs leading-5 text-muted-foreground">{productsQuery.isFetching ? "Checking current price and stock…" : productsQuery.isError ? "Saved bag shown. Server validation is required before checkout." : "Taxes and shipping are calculated during checkout."}</p>
         {canCheckout ? (
           <Button variant="lime" size="lg" className="mt-4 w-full" asChild><Link href="/checkout" onClick={closeDrawer}>Continue to checkout</Link></Button>
+        ) : productsQuery.isError ? (
+          <Button variant="lime" size="lg" className="mt-4 w-full" onClick={() => void productsQuery.refetch()} disabled={productsQuery.isFetching}>{productsQuery.isFetching ? "Refreshing…" : "Retry validation"}</Button>
         ) : (
-          <Button variant="lime" size="lg" className="mt-4 w-full" disabled>Resolve bag issues</Button>
+          <Button variant="lime" size="lg" className="mt-4 w-full" disabled>{productsQuery.isFetching ? "Checking bag…" : "Resolve bag issues"}</Button>
         )}
         <Button variant="ghost" className="mt-2 w-full" onClick={closeDrawer}>Continue shopping</Button>
       </div>

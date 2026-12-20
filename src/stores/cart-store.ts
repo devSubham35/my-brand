@@ -3,17 +3,21 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+import type { CartProduct } from "@/lib/cart-contract";
+
 const MIN_QUANTITY = 1;
 export const MAX_CART_QUANTITY = 10;
 
 export type CartItem = {
   productId: string;
   quantity: number;
+  product?: CartProduct;
 };
 
 type CartState = {
   items: CartItem[];
-  addItem: (productId: string, quantity?: number) => void;
+  addItem: (product: CartProduct, quantity?: number) => void;
+  updateProductSnapshots: (products: CartProduct[]) => void;
   setQuantity: (productId: string, quantity: number) => void;
   removeItem: (productId: string) => void;
   clearCart: () => void;
@@ -28,33 +32,44 @@ export const useCartStore = create<CartState>()(
   persist(
     (set) => ({
       items: [],
-      addItem: (productId, quantity = 1) =>
+      addItem: (product, quantity = 1) =>
         set((state) => {
           const requestedQuantity = normalizeQuantity(quantity);
           const existing = state.items.find(
-            (item) => item.productId === productId,
+            (item) => item.productId === product.id,
           );
 
           if (!existing) {
             return {
               items: [
                 ...state.items,
-                { productId, quantity: requestedQuantity },
+                { productId: product.id, quantity: requestedQuantity, product },
               ],
             };
           }
 
           return {
             items: state.items.map((item) =>
-              item.productId === productId
+              item.productId === product.id
                 ? {
                     ...item,
+                    product,
                     quantity: normalizeQuantity(
                       item.quantity + requestedQuantity,
                     ),
                   }
                 : item,
             ),
+          };
+        }),
+      updateProductSnapshots: (products) =>
+        set((state) => {
+          const productsById = new Map(products.map((product) => [product.id, product]));
+          return {
+            items: state.items.map((item) => ({
+              ...item,
+              product: productsById.get(item.productId) ?? item.product,
+            })),
           };
         }),
       setQuantity: (productId, quantity) =>
@@ -76,7 +91,7 @@ export const useCartStore = create<CartState>()(
     }),
     {
       name: "phoolpop-cart",
-      version: 1,
+      version: 2,
       partialize: (state) => ({ items: state.items }),
     },
   ),

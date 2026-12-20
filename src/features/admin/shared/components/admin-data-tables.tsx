@@ -1,12 +1,10 @@
 "use client";
 
-import { Archive, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import Link from "next/link";
 
-import { archiveProductAction } from "@/app/admin/actions";
 import { StatusBadge as StatusChip } from "@/components/common/page-header";
-import { ConfirmSubmitButton } from "@/components/admin/confirm-submit-button";
-import { ValidatedForm } from "@/components/admin/validated-form";
+import { ProductStatusToggle } from "@/components/admin/product-status-toggle";
 import { CopyableText } from "@/components/common/copyable-text";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
@@ -18,6 +16,7 @@ export type AdminProductRow = {
   slug: string;
   sku: string | null;
   pricePaise: number;
+  compareAtPricePaise: number | null;
   stockQuantity: number;
   reservedQuantity: number;
   active: boolean;
@@ -25,11 +24,11 @@ export type AdminProductRow = {
 
 const productColumns: DataTableColumn<AdminProductRow>[] = [
   { id: "product", header: "Product", sortValue: (product) => product.name, cell: (product) => <><b className="text-primary">{product.name}</b><small className="block text-muted-foreground">{product.sku ?? product.slug}</small></> },
-  { id: "price", header: "Price", sortValue: (product) => product.pricePaise, cell: (product) => formatPrice(product.pricePaise) },
+  { id: "price", header: "Price", sortValue: (product) => product.pricePaise, cell: (product) => <span className="flex items-baseline gap-2"><strong>{formatPrice(product.pricePaise)}</strong>{product.compareAtPricePaise !== null && <del className="text-xs text-muted-foreground">{formatPrice(product.compareAtPricePaise)}</del>}</span> },
   { id: "physical", header: "Physical", sortValue: (product) => product.stockQuantity, cell: (product) => product.stockQuantity },
   { id: "reserved", header: "Reserved", sortValue: (product) => product.reservedQuantity, cell: (product) => product.reservedQuantity },
   { id: "available", header: "Available", sortValue: (product) => product.stockQuantity - product.reservedQuantity, className: "font-bold", cell: (product) => product.stockQuantity - product.reservedQuantity },
-  { id: "status", header: "Status", sortValue: (product) => product.active, cell: (product) => <StatusChip value={product.active ? "active" : "archived"} /> },
+  { id: "status", header: "Status", sortValue: (product) => product.active, cell: (product) => <ProductStatusToggle productId={product.id} productName={product.name} initialActive={product.active} /> },
   {
     id: "actions",
     header: <span className="sr-only">Actions</span>,
@@ -38,7 +37,6 @@ const productColumns: DataTableColumn<AdminProductRow>[] = [
     cell: (product) => (
       <div className="flex justify-end gap-2">
         <Button asChild size="sm" variant="outline"><Link href={`/admin/products/${product.id}/edit`}><Pencil className="size-3" />Edit</Link></Button>
-        {product.active && <ValidatedForm validation="empty" action={archiveProductAction.bind(null, product.id)}><ConfirmSubmitButton message={`Archive ${product.name}? It will disappear from the storefront.`}><Archive className="size-3" />Archive</ConfirmSubmitButton></ValidatedForm>}
       </div>
     ),
   },

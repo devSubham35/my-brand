@@ -116,9 +116,9 @@ async function run() {
   await pool.query("UPDATE admins SET active=true WHERE id=$1",[adminId]);
   results.push("admin authorization mapping and customer rejection: PASS");
 
-  assert.equal(productInputSchema.safeParse({name:"x",slug:"bad slug",description:"short",imageUrl:"/x",pricePaise:-1,packSizeGrams:0,ingredients:"",stockQuantity:-1,featured:false,active:true}).success,false);
+  assert.equal(productInputSchema.safeParse({name:"x",slug:"bad slug",description:"short",pricePaise:-1,packSizeGrams:0,ingredients:"",stockQuantity:-1,featured:false,active:true}).success,false);
   results.push("invalid product price and stock validation: PASS");
-  const input=productInputSchema.parse({name:`${marker} Product`,slug:marker.toLowerCase(),sku:marker,description:"A sufficiently detailed test product description.",imageUrl:"/images/products/pudina-punch.webp",pricePaise:12345,compareAtPricePaise:15000,packSizeGrams:70,ingredients:"Makhana, Salt",stockQuantity:5,featured:false,active:true});
+  const input=productInputSchema.parse({name:`${marker} Product`,slug:marker.toLowerCase(),sku:marker,description:"A sufficiently detailed test product description.",pricePaise:12345,compareAtPricePaise:15000,packSizeGrams:70,ingredients:"Makhana, Salt",stockQuantity:5,featured:false,active:true});
   const productId=await saveProduct(admin,input); productIds.push(productId);
   assert.equal((await getAdminProduct(productId))?.name,input.name);
   results.push("product creation: PASS");

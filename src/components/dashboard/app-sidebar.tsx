@@ -29,7 +29,7 @@ export function AppSidebar({ email, open, onClose }: { email: string; open: bool
             <p className="mb-1.5 px-3 text-[0.63rem] font-extrabold uppercase tracking-[0.16em] text-white/35">{section.label}</p>
             <div className="space-y-1">{section.items.map(([label, href, Icon]) => {
               const active = pathname === href || (href !== "/admin/dashboard" && pathname.startsWith(`${href}/`));
-              return <Link key={href} href={href} onClick={onClose} aria-current={active ? "page" : undefined} className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition", active ? "bg-accent text-primary shadow-[0_8px_24px_rgba(168,213,0,0.16)]" : "text-white/62 hover:bg-white/8 hover:text-white")}><Icon className={cn("size-4", active ? "text-primary" : "text-white/45")} />{label}</Link>;
+              return <Link key={href} href={href} onClick={onClose} aria-current={active ? "page" : undefined} className={cn("flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-bold transition", active ? "bg-accent text-primary shadow-[0_8px_24px_rgba(168,213,0,0.16)]" : "text-white/62 hover:bg-white/8 hover:text-white")}><Icon className={cn("size-4", active ? "text-primary" : "text-white/45")} />{label}</Link>;
             })}</div>
           </div>
         ))}

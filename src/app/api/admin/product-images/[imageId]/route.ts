@@ -1,6 +1,8 @@
+import { revalidateTag } from "next/cache";
 import { z } from "zod";
 
 import { pool } from "@/db";
+import { PRODUCTS_CACHE_TAG } from "@/data/cache-tags";
 import { productFiles } from "@/lib/storage";
 import { AdminAuthorizationError, requireAdmin } from "@/server/admin/auth";
 import { isSameOriginRequest } from "@/server/admin/request-security";
@@ -45,6 +47,7 @@ export async function DELETE(
     await productFiles.delete(row.object_key).catch((error: unknown) => {
       console.error("Orphaned product image cleanup failed", error instanceof Error ? error.name : "UnknownError");
     });
+    revalidateTag(PRODUCTS_CACHE_TAG, { expire: 0 });
     return Response.json({ deleted: true });
   } catch (error: unknown) {
     if (error instanceof AdminAuthorizationError) return Response.json({ code: "unauthorized" }, { status: error.status });

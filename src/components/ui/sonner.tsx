@@ -10,30 +10,30 @@ export function Toaster(props: ToasterProps) {
       offset={20}
       mobileOffset={12}
       gap={10}
-      visibleToasts={4}
-      duration={4500}
-      expand
+      visibleToasts={3}
+      duration={3500}
+      expand={false}
       closeButton
       icons={{
-        success: <CircleCheckBig className="size-5" />,
-        error: <CircleAlert className="size-5" />,
-        warning: <TriangleAlert className="size-5" />,
-        info: <Info className="size-5" />,
-        loading: <LoaderCircle className="size-5 animate-spin" />,
+        success: <CircleCheckBig className="size-5 text-emerald-600" />,
+        error: <CircleAlert className="size-5 text-red-600" />,
+        warning: <TriangleAlert className="size-5 text-amber-600" />,
+        info: <Info className="size-5 text-blue-600" />,
+        loading: <LoaderCircle className="size-5 animate-spin text-primary" />,
       }}
       toastOptions={{
         classNames: {
-          toast: "!min-h-16 !rounded-[1.25rem] !border !border-primary/15 !bg-background !px-4 !py-3.5 !font-sans !text-foreground !shadow-[0_18px_55px_rgba(24,61,43,0.18)]",
-          title: "!pr-6 !text-sm !font-black !tracking-[-0.01em] !text-primary",
-          description: "!mt-0.5 !pr-6 !text-xs !font-medium !leading-5 !text-muted-foreground",
-          icon: "!mr-1 !size-8 !shrink-0 !rounded-full !bg-secondary !text-primary [&>svg]:!m-auto",
-          success: "!border-l-4 !border-l-accent",
-          error: "!border-l-4 !border-l-red-600",
-          warning: "!border-l-4 !border-l-amber-500",
-          info: "!border-l-4 !border-l-primary",
-          actionButton: "!rounded-lg !bg-primary !px-3 !font-bold !text-primary-foreground hover:!bg-primary/90",
-          cancelButton: "!rounded-full !bg-muted !px-3 !font-bold !text-foreground hover:!bg-muted/80",
-          closeButton: "!left-auto !right-2 !top-2 !translate-x-0 !translate-y-0 !border-primary/10 !bg-background !text-primary !shadow-sm hover:!bg-secondary",
+          toast: "!min-h-0 !w-[min(22rem,calc(100vw-1.5rem))] !rounded-lg !border !px-3.5 !py-3 !pr-10 !font-sans !text-foreground !shadow-sm",
+          title: "!pr-0 !text-sm !font-bold !leading-5 !text-foreground",
+          description: "!mt-0.5 !pr-0 !text-xs !font-normal !leading-5 !text-muted-foreground",
+          icon: "!mr-2.5 !size-5 !shrink-0 [&>svg]:!m-0",
+          success: "!border-emerald-300 !bg-emerald-50/95",
+          error: "!border-red-300 !bg-red-50/95",
+          warning: "!border-amber-300 !bg-amber-50/95",
+          info: "!border-blue-300 !bg-blue-50/95",
+          actionButton: "!rounded-md !bg-primary !px-3 !font-bold !text-primary-foreground hover:!bg-primary/90",
+          cancelButton: "!rounded-md !bg-muted !px-3 !font-bold !text-foreground hover:!bg-muted/80",
+          closeButton: "!left-auto !right-2 !top-1/2 !size-6 !translate-x-0 !-translate-y-1/2 !border-0 !bg-transparent !text-foreground/55 !shadow-none hover:!bg-black/5 hover:!text-foreground focus-visible:!ring-2 focus-visible:!ring-ring",
         },
       }}
       {...props}

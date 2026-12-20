@@ -27,7 +27,6 @@ export const productInputSchema = z.object({
   slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(120),
   sku: z.preprocess((value) => value === "" ? undefined : value, z.string().trim().max(64).optional()),
   description: z.string().trim().min(10).max(4000),
-  imageUrl: z.string().trim().min(1).max(2000),
   pricePaise: z.coerce.number().int().positive(),
   compareAtPricePaise: optionalMoney,
   packSizeGrams: z.coerce.number().int().positive().max(10000),
@@ -119,7 +118,7 @@ export async function enforceAdminMutationRateLimit(
   }
 }
 
-export async function getDashboard(rangeDays: 7 | 30 | 90) {
+export async function getDashboard(rangeDays: 7 | 30 | 90 | null) {
   const [summary, revenue, products, activity] = await Promise.all([
     pool.query<{
       total_revenue: number;
@@ -152,7 +151,14 @@ export async function getDashboard(rangeDays: 7 | 30 | 90) {
       `SELECT to_char(days.day, 'YYYY-MM-DD') AS day,
               COALESCE(sum(p.amount_paise - p.refunded_amount_paise) FILTER (WHERE p.status IN ('paid','refunded')), 0)::int AS revenue_paise,
               count(DISTINCT o.id)::int AS order_count
-         FROM generate_series(CURRENT_DATE - ($1::int - 1), CURRENT_DATE, interval '1 day') AS days(day)
+         FROM generate_series(
+           CASE
+             WHEN $1::int IS NULL THEN COALESCE((SELECT min(created_at)::date FROM orders), CURRENT_DATE)
+             ELSE CURRENT_DATE - ($1::int - 1)
+           END,
+           CURRENT_DATE,
+           interval '1 day'
+         ) AS days(day)
          LEFT JOIN orders o ON o.created_at >= days.day AND o.created_at < days.day + interval '1 day'
          LEFT JOIN payments p ON p.order_id = o.id
         GROUP BY days.day ORDER BY days.day`,
@@ -164,7 +170,7 @@ export async function getDashboard(rangeDays: 7 | 30 | 90) {
          FROM order_items oi
          JOIN orders o ON o.id = oi.order_id
          JOIN payments p ON p.order_id = o.id AND p.status IN ('paid','refunded')
-        WHERE p.paid_at >= CURRENT_DATE - ($1::int - 1)
+        WHERE ($1::int IS NULL OR p.paid_at >= CURRENT_DATE - ($1::int - 1))
         GROUP BY oi.product_name ORDER BY units DESC, name LIMIT 8`,
       [rangeDays],
     ),
@@ -189,11 +195,11 @@ export async function getDashboard(rangeDays: 7 | 30 | 90) {
 export async function listAdminProducts(search = "", status = "all") {
   const normalized = `%${search.trim()}%`;
   return (await pool.query<{
-    id: string; name: string; slug: string; sku: string | null; image_url: string;
+    id: string; name: string; slug: string; sku: string | null;
     price_paise: number; compare_at_price_paise: number | null; stock_quantity: number;
     active: boolean; featured: boolean; reserved_quantity: number; updated_at: Date;
   }>(
-    `SELECT p.id, p.name, p.slug, p.sku, p.image_url, p.price_paise,
+    `SELECT p.id, p.name, p.slug, p.sku, p.price_paise,
             p.compare_at_price_paise, p.stock_quantity, p.active, p.featured,
             COALESCE(sum(r.quantity) FILTER (
               WHERE r.released_at IS NULL AND r.consumed_at IS NULL AND r.expires_at > now()
@@ -202,7 +208,7 @@ export async function listAdminProducts(search = "", status = "all") {
        FROM products p
        LEFT JOIN inventory_reservations r ON r.product_id = p.id
       WHERE ($1 = '%%' OR p.name ILIKE $1 OR p.slug ILIKE $1 OR COALESCE(p.sku, '') ILIKE $1)
-        AND ($2 = 'all' OR ($2 = 'active' AND p.active) OR ($2 = 'archived' AND NOT p.active)
+        AND ($2 = 'all' OR ($2 = 'active' AND p.active) OR ($2 = 'inactive' AND NOT p.active)
              OR ($2 = 'in_stock' AND p.stock_quantity > 0) OR ($2 = 'out_of_stock' AND p.stock_quantity = 0))
       GROUP BY p.id ORDER BY p.updated_at DESC`,
     [normalized, status],
@@ -212,7 +218,7 @@ export async function listAdminProducts(search = "", status = "all") {
 export async function getAdminProduct(id: string) {
   const result = await pool.query<{
     id: string; name: string; slug: string; sku: string | null; description: string;
-    image_url: string; price_paise: number; compare_at_price_paise: number | null;
+    price_paise: number; compare_at_price_paise: number | null;
     pack_size_grams: number; ingredients: string[]; stock_quantity: number;
     featured: boolean; active: boolean;
     nutrition: { servingSizeGrams:number; energyKcal:number; proteinGrams:number; carbohydratesGrams:number; fatGrams:number; fiberGrams:number } | null;
@@ -234,7 +240,7 @@ export async function saveProduct(
     await client.query("BEGIN");
     if (productId) {
       const existing = await client.query<Record<string, unknown>>(
-        `SELECT id, name, slug, sku, description, image_url, price_paise,
+        `SELECT id, name, slug, sku, description, price_paise,
                 compare_at_price_paise, pack_size_grams, ingredients, nutrition,
                 stock_quantity, featured, active
            FROM products WHERE id = $1 FOR UPDATE`,
@@ -243,10 +249,10 @@ export async function saveProduct(
       if (!existing.rows[0]) throw new AdminServiceError("product_not_found", "Product not found.", 404);
       await client.query(
         `UPDATE products SET name=$1, slug=$2, sku=$3, description=$4,
-                image_url=$5, price_paise=$6, compare_at_price_paise=$7,
-                pack_size_grams=$8, ingredients=$9, nutrition=$10::jsonb, featured=$11, active=$12,
-                updated_at=now() WHERE id=$13`,
-        [input.name, input.slug, input.sku ?? null, input.description, input.imageUrl,
+                price_paise=$5, compare_at_price_paise=$6,
+                pack_size_grams=$7, ingredients=$8, nutrition=$9::jsonb, featured=$10, active=$11,
+                updated_at=now() WHERE id=$12`,
+        [input.name, input.slug, input.sku ?? null, input.description,
           input.pricePaise, input.compareAtPricePaise ?? null, input.packSizeGrams,
           input.ingredients, JSON.stringify(input.nutrition ?? null), input.featured, input.active, productId],
       );
@@ -257,11 +263,11 @@ export async function saveProduct(
     } else {
       const inserted = await client.query<{ id: string }>(
         `INSERT INTO products
-          (name, slug, sku, description, image_url, price_paise,
+          (name, slug, sku, description, price_paise,
            compare_at_price_paise, pack_size_grams, ingredients, nutrition, stock_quantity,
            featured, active, created_at, updated_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13,now(),now()) RETURNING id`,
-        [input.name, input.slug, input.sku ?? null, input.description, input.imageUrl,
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12,now(),now()) RETURNING id`,
+        [input.name, input.slug, input.sku ?? null, input.description,
           input.pricePaise, input.compareAtPricePaise ?? null, input.packSizeGrams,
           input.ingredients, JSON.stringify(input.nutrition ?? null), input.stockQuantity, input.featured, input.active],
       );
@@ -297,15 +303,17 @@ export async function getProductImages(productId: string) {
   )).rows;
 }
 
-export async function archiveProduct(admin: AdminIdentity, productId: string): Promise<void> {
+export async function setProductActive(admin: AdminIdentity, productId: string, active: boolean): Promise<void> {
   await enforceAdminMutationRateLimit(admin.id, "product");
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     const existing = await client.query<{ active: boolean }>("SELECT active FROM products WHERE id=$1 FOR UPDATE", [productId]);
     if (!existing.rows[0]) throw new AdminServiceError("product_not_found", "Product not found.", 404);
-    await client.query("UPDATE products SET active=false, updated_at=now() WHERE id=$1", [productId]);
-    await writeAudit(client, admin.id, { action: "product.archived", entityType: "product", entityId: productId, before: existing.rows[0], after: { active: false } });
+    if (existing.rows[0].active !== active) {
+      await client.query("UPDATE products SET active=$1, updated_at=now() WHERE id=$2", [active, productId]);
+      await writeAudit(client, admin.id, { action: active ? "product.activated" : "product.deactivated", entityType: "product", entityId: productId, before: existing.rows[0], after: { active } });
+    }
     await client.query("COMMIT");
   } catch (error: unknown) {
     await client.query("ROLLBACK");

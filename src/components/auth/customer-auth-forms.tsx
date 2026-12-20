@@ -14,6 +14,7 @@ import {
   signupCustomer,
 } from "@/app/(storefront)/customer-auth-actions";
 import { Button } from "@/components/ui/button";
+import { FormControls } from "@/components/ui/form-controls";
 import { Input } from "@/components/ui/input";
 import {
   forgotPasswordSchema,
@@ -33,11 +34,13 @@ const inputClassName = "mt-2 h-12 w-full rounded-xl border border-primary/15 bg-
 function PasswordInput({
   label,
   autoComplete,
+  placeholder,
   error,
   registration,
 }: {
   label: string;
   autoComplete: string;
+  placeholder: string;
   error?: string;
   registration: React.InputHTMLAttributes<HTMLInputElement>;
 }) {
@@ -46,7 +49,7 @@ function PasswordInput({
     <label className="block text-sm font-bold text-primary">
       {label}
       <span className="relative block">
-        <Input {...registration} type={visible ? "text" : "password"} autoComplete={autoComplete} className={inputClassName} />
+        <Input {...registration} type={visible ? "text" : "password"} autoComplete={autoComplete} placeholder={placeholder} className={inputClassName} />
         <Button type="button" variant="ghost" size="icon" onClick={() => setVisible((value) => !value)} className="absolute right-3 top-1/2 size-8 -translate-y-1/2 text-primary/50" aria-label={visible ? "Hide password" : "Show password"}>
           {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
         </Button>
@@ -122,11 +125,13 @@ export function LoginForm({ next, oauthError }: { next?: string; oauthError?: st
       </Button>
       <div className="flex items-center gap-3 text-[0.65rem] font-black uppercase tracking-[0.16em] text-muted-foreground"><span className="h-px flex-1 bg-primary/10" />or email<span className="h-px flex-1 bg-primary/10" /></div>
       <form noValidate onSubmit={submit} className="space-y-5">
-        <label className="block text-sm font-bold text-primary">Email<Input type="email" autoComplete="email" className={inputClassName} {...register("email")} />{errors.email && <span className="mt-1.5 block text-xs font-bold text-red-700">{errors.email.message}</span>}</label>
-        <PasswordInput label="Password" autoComplete="current-password" error={errors.password?.message} registration={register("password")} />
+        <FormControls disabled={isSubmitting || socialPending}>
+        <label className="block text-sm font-bold text-primary">Email<Input type="email" autoComplete="email" placeholder="you@example.com" className={inputClassName} {...register("email")} />{errors.email && <span className="mt-1.5 block text-xs font-bold text-red-700">{errors.email.message}</span>}</label>
+        <PasswordInput label="Password" autoComplete="current-password" placeholder="Enter your password" error={errors.password?.message} registration={register("password")} />
         <div className="text-right"><a href={`/forgot-password?next=${encodeURIComponent(destination)}`} className="text-xs font-bold text-primary hover:underline">Forgot password?</a></div>
         <FormMessage message={message} />
         <Button type="submit" variant="lime" size="lg" className="w-full" disabled={isSubmitting || socialPending}>{isSubmitting ? <><LoaderCircle className="size-4 animate-spin" />Signing in…</> : "Sign in"}</Button>
+        </FormControls>
       </form>
       <p className="text-xs leading-5 text-muted-foreground">Google uses Neon&apos;s shared development credentials on this branch. Owner-controlled Google credentials are required before commercial launch.</p>
     </div>
@@ -157,13 +162,15 @@ export function SignupForm({ next }: { next?: string }) {
   });
   return (
     <form noValidate onSubmit={submit} className="space-y-5">
-      <label className="block text-sm font-bold text-primary">Full name<Input autoComplete="name" className={inputClassName} {...register("name")} />{errors.name && <span className="mt-1.5 block text-xs font-bold text-red-700">{errors.name.message}</span>}</label>
-      <label className="block text-sm font-bold text-primary">Email<Input type="email" autoComplete="email" className={inputClassName} {...register("email")} />{errors.email && <span className="mt-1.5 block text-xs font-bold text-red-700">{errors.email.message}</span>}</label>
-      <PasswordInput label="Password" autoComplete="new-password" error={errors.password?.message} registration={register("password")} />
-      <PasswordInput label="Confirm password" autoComplete="new-password" error={errors.passwordConfirmation?.message} registration={register("passwordConfirmation")} />
+      <FormControls disabled={isSubmitting}>
+      <label className="block text-sm font-bold text-primary">Full name<Input autoComplete="name" placeholder="Enter your full name" className={inputClassName} {...register("name")} />{errors.name && <span className="mt-1.5 block text-xs font-bold text-red-700">{errors.name.message}</span>}</label>
+      <label className="block text-sm font-bold text-primary">Email<Input type="email" autoComplete="email" placeholder="you@example.com" className={inputClassName} {...register("email")} />{errors.email && <span className="mt-1.5 block text-xs font-bold text-red-700">{errors.email.message}</span>}</label>
+      <PasswordInput label="Password" autoComplete="new-password" placeholder="Create a strong password" error={errors.password?.message} registration={register("password")} />
+      <PasswordInput label="Confirm password" autoComplete="new-password" placeholder="Re-enter your password" error={errors.passwordConfirmation?.message} registration={register("passwordConfirmation")} />
       <p className="text-xs leading-5 text-muted-foreground">Use 12+ characters with uppercase, lowercase, a number and a symbol.</p>
       <FormMessage message={message} />
       <Button type="submit" variant="lime" size="lg" className="w-full" disabled={isSubmitting}>{isSubmitting ? <><LoaderCircle className="size-4 animate-spin" />Creating account…</> : "Create account"}</Button>
+      </FormControls>
     </form>
   );
 }
@@ -177,7 +184,7 @@ export function ForgotPasswordForm() {
     setSuccess(result.ok);
     setMessage(result.message ?? "");
   });
-  return <form noValidate onSubmit={submit} className="space-y-5"><label className="block text-sm font-bold text-primary">Email<Input type="email" autoComplete="email" className={inputClassName} {...register("email")} />{errors.email && <span className="mt-1.5 block text-xs font-bold text-red-700">{errors.email.message}</span>}</label><FormMessage message={message} success={success} /><Button type="submit" variant="lime" size="lg" className="w-full" disabled={isSubmitting}>{isSubmitting ? <><LoaderCircle className="size-4 animate-spin" />Sending…</> : "Send reset link"}</Button></form>;
+  return <form noValidate onSubmit={submit} className="space-y-5"><FormControls disabled={isSubmitting}><label className="block text-sm font-bold text-primary">Email<Input type="email" autoComplete="email" placeholder="you@example.com" className={inputClassName} {...register("email")} />{errors.email && <span className="mt-1.5 block text-xs font-bold text-red-700">{errors.email.message}</span>}</label><FormMessage message={message} success={success} /><Button type="submit" variant="lime" size="lg" className="w-full" disabled={isSubmitting}>{isSubmitting ? <><LoaderCircle className="size-4 animate-spin" />Sending…</> : "Send reset link"}</Button></FormControls></form>;
 }
 
 export function ResetPasswordForm({ token }: { token: string }) {
@@ -192,5 +199,5 @@ export function ResetPasswordForm({ token }: { token: string }) {
       router.replace("/login");
     }
   });
-  return <form noValidate onSubmit={submit} className="space-y-5"><input type="hidden" {...register("token")} /><PasswordInput label="New password" autoComplete="new-password" error={errors.password?.message} registration={register("password")} /><PasswordInput label="Confirm new password" autoComplete="new-password" error={errors.passwordConfirmation?.message} registration={register("passwordConfirmation")} /><p className="text-xs leading-5 text-muted-foreground">Use 12+ characters with uppercase, lowercase, a number and a symbol.</p><FormMessage message={message} /><Button type="submit" variant="lime" size="lg" className="w-full" disabled={isSubmitting || !token}>{isSubmitting ? <><LoaderCircle className="size-4 animate-spin" />Updating…</> : "Update password"}</Button></form>;
+  return <form noValidate onSubmit={submit} className="space-y-5"><FormControls disabled={isSubmitting}><input type="hidden" {...register("token")} /><PasswordInput label="New password" autoComplete="new-password" placeholder="Enter a new password" error={errors.password?.message} registration={register("password")} /><PasswordInput label="Confirm new password" autoComplete="new-password" placeholder="Re-enter your new password" error={errors.passwordConfirmation?.message} registration={register("passwordConfirmation")} /><p className="text-xs leading-5 text-muted-foreground">Use 12+ characters with uppercase, lowercase, a number and a symbol.</p><FormMessage message={message} /><Button type="submit" variant="lime" size="lg" className="w-full" disabled={isSubmitting || !token}>{isSubmitting ? <><LoaderCircle className="size-4 animate-spin" />Updating…</> : "Update password"}</Button></FormControls></form>;
 }

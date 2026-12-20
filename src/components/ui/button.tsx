@@ -10,8 +10,8 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-[0_6px_0_#10291d] hover:bg-primary/90 hover:shadow-[0_4px_0_#10291d]",
-        lime: "bg-accent text-accent-foreground shadow-[0_6px_0_#6f8d00] hover:bg-accent/90 hover:shadow-[0_4px_0_#6f8d00]",
+          "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90",
+        lime: "bg-accent text-accent-foreground shadow-sm hover:bg-accent/90",
         outline:
           "border-2 border-foreground/15 bg-transparent text-foreground hover:border-foreground/30 hover:bg-foreground/5",
         ghost: "text-foreground hover:bg-foreground/7",

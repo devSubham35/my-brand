@@ -44,11 +44,11 @@ async function createProduct(stockQuantity: number, pricePaise = 12_345) {
   const slug = `${testPrefix}-${id.slice(0, 8)}`;
   await pool.query(
     `INSERT INTO products
-      (id, slug, name, description, image_url, price_paise,
+      (id, slug, name, description, price_paise,
        pack_size_grams, ingredients, stock_quantity, featured, active,
        created_at, updated_at)
      VALUES ($1, $2, 'Phase 3 Test Product', 'Temporary checkout test product',
-       '/images/products/pudina-punch.svg', $3, 70, ARRAY['makhana'], $4,
+       $3, 70, ARRAY['makhana'], $4,
        false, true, now(), now())`,
     [id, slug, pricePaise, stockQuantity],
   );

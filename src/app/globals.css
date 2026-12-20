@@ -201,6 +201,25 @@
   }
 }
 
+.admin-top-progress::after {
+  position: absolute;
+  inset-block: 0;
+  width: 36%;
+  content: "";
+  background: var(--accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 70%, transparent);
+  animation: admin-progress 1s ease-in-out infinite;
+}
+
+@keyframes admin-progress {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(310%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -103,7 +103,6 @@ export const products = pgTable(
     slug: text("slug").notNull(),
     name: text("name").notNull(),
     description: text("description").notNull(),
-    imageUrl: text("image_url").notNull(),
     sku: text("sku"),
     pricePaise: integer("price_paise").notNull(),
     compareAtPricePaise: integer("compare_at_price_paise"),

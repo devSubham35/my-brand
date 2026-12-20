@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { useCartProducts } from "@/hooks/use-cart-products";
 import { useCartStore } from "@/stores/cart-store";
@@ -9,22 +9,33 @@ export function useCartDetails() {
   const items = useCartStore((state) => state.items);
   const setQuantity = useCartStore((state) => state.setQuantity);
   const removeItem = useCartStore((state) => state.removeItem);
+  const updateProductSnapshots = useCartStore((state) => state.updateProductSnapshots);
   const productIds = items.map((item) => item.productId);
   const productsQuery = useCartProducts(productIds);
 
-  const productMap = useMemo(
-    () => new Map((productsQuery.data?.products ?? []).map((product) => [product.id, product])),
-    [productsQuery.data?.products],
-  );
+  useEffect(() => {
+    if (productsQuery.data?.products) updateProductSnapshots(productsQuery.data.products);
+  }, [productsQuery.data?.products, updateProductSnapshots]);
+
+  const productMap = useMemo(() => {
+    const snapshots = items.flatMap((item) => item.product ? [[item.productId, item.product] as const] : []);
+    const map = new Map(snapshots);
+    productsQuery.data?.products.forEach((product) => map.set(product.id, product));
+    return map;
+  }, [items, productsQuery.data?.products]);
   const availableLines = items.flatMap((item) => {
     const product = productMap.get(item.productId);
     return product ? [{ ...item, product }] : [];
   });
-  const unavailableItems = items.filter((item) => !productMap.has(item.productId));
+  const authoritativeProductIds = new Set((productsQuery.data?.products ?? []).map((product) => product.id));
+  const unavailableItems = productsQuery.isSuccess
+    ? items.filter((item) => !authoritativeProductIds.has(item.productId))
+    : [];
   const hasInvalidQuantity = availableLines.some(
     ({ product, quantity }) => quantity > product.stockQuantity,
   );
   const canCheckout =
+    productsQuery.isSuccess &&
     availableLines.length > 0 &&
     unavailableItems.length === 0 &&
     !hasInvalidQuantity;
@@ -42,5 +53,6 @@ export function useCartDetails() {
     unavailableItems,
     canCheckout,
     subtotalPaise,
+    hasLocalDetails: availableLines.length > 0,
   };
 }

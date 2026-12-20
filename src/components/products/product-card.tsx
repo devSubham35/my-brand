@@ -30,7 +30,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
         <div className="mt-auto flex items-end justify-between gap-4 pt-6">
           <span><small className="block text-[0.62rem] font-black uppercase tracking-[0.14em] text-primary/45">Price</small><strong className="mt-0.5 block text-xl font-black text-primary">{formatPrice(product.pricePaise)}</strong></span>
           {inStock ? (
-            <AddToCartButton productId={product.id} productName={product.name} size="sm" className="shrink-0" />
+            <AddToCartButton product={product} size="sm" className="shrink-0" />
           ) : (
             <Button type="button" size="sm" disabled className="shrink-0"><PackageX className="size-4" />Sold out</Button>
           )}

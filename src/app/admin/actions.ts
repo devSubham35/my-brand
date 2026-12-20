@@ -1,18 +1,19 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { requireAdmin } from "@/server/admin/auth";
+import { PRODUCTS_CACHE_TAG } from "@/data/cache-tags";
 import { initiateRefund, refundInputSchema } from "@/server/admin/refund-service";
 import {
   AdminServiceError,
   adjustInventory,
-  archiveProduct,
   inventoryAdjustmentSchema,
   productInputSchema,
   saveProduct,
+  setProductActive,
   settingsInputSchema,
   updateOrderStatus,
   updateStoreSettings,
@@ -20,6 +21,12 @@ import {
 
 function value(formData: FormData, name: string): FormDataEntryValue | null {
   return formData.get(name);
+}
+
+function rupeesToPaise(entry: FormDataEntryValue | null, optional = false): number | undefined {
+  if (entry === "" || entry === null) return optional ? undefined : 0;
+  const rupees = z.coerce.number().nonnegative().multipleOf(0.01).parse(entry);
+  return Math.round(rupees * 100);
 }
 
 function errorMessage(error: unknown): string {
@@ -41,8 +48,8 @@ function parseProductFormData(formData: FormData) {
   };
   return productInputSchema.parse({
     name: value(formData, "name"), slug: value(formData, "slug"), sku: value(formData, "sku"),
-    description: value(formData, "description"), imageUrl: value(formData, "imageUrl"),
-    pricePaise: value(formData, "pricePaise"), compareAtPricePaise: value(formData, "compareAtPricePaise"),
+    description: value(formData, "description"),
+    pricePaise: rupeesToPaise(value(formData, "pricePaise")), compareAtPricePaise: rupeesToPaise(value(formData, "compareAtPricePaise"), true),
     packSizeGrams: value(formData, "packSizeGrams"), ingredients: value(formData, "ingredients"),
     nutrition,
     stockQuantity: value(formData, "stockQuantity"), featured: value(formData, "featured"), active: value(formData, "active"),
@@ -57,6 +64,7 @@ export async function createProductModalAction(formData: FormData): Promise<Crea
   const admin = await requireAdmin();
   try {
     const productId = await saveProduct(admin, parseProductFormData(formData));
+    updateTag(PRODUCTS_CACHE_TAG);
     revalidatePath("/admin/products");
     revalidatePath("/products");
     return { ok: true, productId };
@@ -71,6 +79,7 @@ export async function saveProductAction(productId: string | undefined, formData:
   try {
     const input = parseProductFormData(formData);
     const savedId = await saveProduct(admin, input, productId);
+    updateTag(PRODUCTS_CACHE_TAG);
     revalidatePath("/admin/products");
     revalidatePath("/products");
     destination = `/admin/products/${savedId}/edit`;
@@ -80,16 +89,20 @@ export async function saveProductAction(productId: string | undefined, formData:
   redirect(withMessage(destination, "saved", "Product saved."));
 }
 
-export async function archiveProductAction(productId: string) {
+export type UpdateProductActiveResult = { ok: true } | { ok: false; message: string };
+
+export async function updateProductActiveAction(productId: string, active: boolean): Promise<UpdateProductActiveResult> {
   const admin = await requireAdmin();
   try {
-    await archiveProduct(admin, z.uuid().parse(productId));
+    await setProductActive(admin, z.uuid().parse(productId), z.boolean().parse(active));
+    updateTag(PRODUCTS_CACHE_TAG);
     revalidatePath("/admin/products");
     revalidatePath("/products");
+    revalidatePath("/");
+    return { ok: true };
   } catch (error: unknown) {
-    redirect(withMessage("/admin/products", "error", errorMessage(error)));
+    return { ok: false, message: errorMessage(error) };
   }
-  redirect(withMessage("/admin/products", "saved", "Product archived."));
 }
 
 export async function adjustInventoryAction(formData: FormData) {
@@ -101,6 +114,7 @@ export async function adjustInventoryAction(formData: FormData) {
       reason: value(formData, "reason"),
     });
     await adjustInventory(admin, input);
+    updateTag(PRODUCTS_CACHE_TAG);
     revalidatePath("/admin/inventory");
     revalidatePath("/products");
   } catch (error: unknown) {

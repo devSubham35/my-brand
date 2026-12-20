@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
+import { revalidateTag } from "next/cache";
 import { z } from "zod";
 
 import { pool } from "@/db";
+import { PRODUCTS_CACHE_TAG } from "@/data/cache-tags";
 import { productFiles } from "@/lib/storage";
 import { AdminAuthorizationError, requireAdmin } from "@/server/admin/auth";
 import { detectImageContentType, isSameOriginRequest } from "@/server/admin/request-security";
@@ -16,6 +18,9 @@ const allowedTypes = new Map([
   ["image/webp", "webp"],
 ]);
 const maximumBytes = 5 * 1024 * 1024;
+const maximumProductImages = 5;
+
+class ProductImageLimitError extends Error {}
 
 export async function POST(
   request: Request,
@@ -36,7 +41,7 @@ export async function POST(
     }
     if (!allowedTypes.has(file.type) || file.size <= 0 || file.size > maximumBytes) {
       return Response.json(
-        { code: "invalid_image", message: "Use a JPG, PNG or WebP image up to 5 MB." },
+        { code: "invalid_image", message: "Use a JPEG, PNG or WebP image up to 5 MB." },
         { status: 400 },
       );
     }
@@ -45,7 +50,7 @@ export async function POST(
     const extension = detectedType ? allowedTypes.get(detectedType) : undefined;
     if (!detectedType || detectedType !== file.type || !extension) {
       return Response.json(
-        { code: "invalid_image_content", message: "The selected file is not a valid JPG, PNG or WebP image." },
+        { code: "invalid_image_content", message: "The selected file is not a valid JPEG, PNG or WebP image." },
         { status: 400 },
       );
     }
@@ -59,6 +64,14 @@ export async function POST(
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
+      await client.query("SELECT id FROM products WHERE id=$1 FOR UPDATE", [parameters.id]);
+      const imageCount = await client.query<{ count: number }>(
+        "SELECT count(*)::int AS count FROM product_images WHERE product_id=$1",
+        [parameters.id],
+      );
+      if ((imageCount.rows[0]?.count ?? maximumProductImages) >= maximumProductImages) {
+        throw new ProductImageLimitError();
+      }
       if (primary) await client.query("UPDATE product_images SET is_primary=false WHERE product_id=$1", [parameters.id]);
       const position = await client.query<{ position: number }>(
         "SELECT COALESCE(max(position)+1,0)::int AS position FROM product_images WHERE product_id=$1",
@@ -70,9 +83,6 @@ export async function POST(
          VALUES ($1,$2,$3,$4,$5,$6,now(),now())`,
         [imageId, parameters.id, objectKey, `${product.rows[0].name} product image`, position.rows[0]?.position ?? 0, primary],
       );
-      if (primary) {
-        await client.query("UPDATE products SET image_url=$1,updated_at=now() WHERE id=$2", [`/api/product-images/${imageId}`, parameters.id]);
-      }
       await client.query(
         `INSERT INTO admin_audit_logs (admin_id,action,entity_type,entity_id,after,created_at)
          VALUES ($1,'product.image_uploaded','product_image',$2,$3::jsonb,now())`,
@@ -83,11 +93,18 @@ export async function POST(
       await client.query("ROLLBACK");
       throw error;
     } finally { client.release(); }
+    revalidateTag(PRODUCTS_CACHE_TAG, { expire: 0 });
     return Response.json({ id: imageId, url: `/api/product-images/${imageId}` }, { status: 201 });
   } catch (error: unknown) {
     if (objectKey) await productFiles.delete(objectKey).catch(() => undefined);
     if (error instanceof AdminAuthorizationError) {
       return Response.json({ code: "unauthorized" }, { status: error.status });
+    }
+    if (error instanceof ProductImageLimitError) {
+      return Response.json(
+        { code: "image_limit_reached", message: "A product can have a maximum of 5 images." },
+        { status: 409 },
+      );
     }
     console.error("Admin image upload failed", error instanceof Error ? error.name : "UnknownError");
     return Response.json({ code: "upload_failed", message: "The image could not be uploaded." }, { status: 500 });
