@@ -72,10 +72,10 @@ export function CartView() {
                   <RemoveCartItemButton productName={product.name} size="default" onRemove={() => removeItem(product.id)} className="size-9" />
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center rounded-lg border border-primary/15">
-                    <Button type="button" variant="ghost" size="icon" className="size-9" onClick={() => setQuantity(product.id, quantity - 1)} aria-label={`Decrease ${product.name} quantity`}><Minus className="size-3" /></Button>
+                  <div className="flex items-center rounded-lg bg-secondary px-1">
+                    <Button type="button" variant="ghost" size="icon" className="size-9 text-primary hover:bg-transparent hover:text-primary" onClick={() => setQuantity(product.id, quantity - 1)} aria-label={`Decrease ${product.name} quantity`}><Minus className="size-3" /></Button>
                     <span className="w-8 text-center text-sm font-black">{quantity}</span>
-                    <Button type="button" variant="ghost" size="icon" className="size-9" onClick={() => setQuantity(product.id, quantity + 1)} disabled={quantity >= maxQuantity} aria-label={`Increase ${product.name} quantity`}><Plus className="size-3" /></Button>
+                    <Button type="button" variant="ghost" size="icon" className="size-9 text-primary hover:bg-transparent hover:text-primary disabled:text-primary/30 disabled:opacity-100" onClick={() => setQuantity(product.id, quantity + 1)} disabled={quantity >= maxQuantity} aria-label={`Increase ${product.name} quantity`}><Plus className="size-3" /></Button>
                   </div>
                   <span className="font-black text-primary">{formatPrice(product.pricePaise * quantity)}</span>
                 </div>

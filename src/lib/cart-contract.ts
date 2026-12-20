@@ -11,6 +11,7 @@ export const cartProductSchema = z.object({
   description: z.string(),
   imageUrl: z.string().min(1),
   pricePaise: z.int().nonnegative(),
+  compareAtPricePaise: z.int().nonnegative().nullable(),
   packSizeGrams: z.int().positive(),
   stockQuantity: z.int().nonnegative(),
 });

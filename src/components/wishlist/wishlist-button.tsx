@@ -34,7 +34,7 @@ export function WishlistButton({ productId, productName, className }: WishlistBu
       aria-pressed={isSaved}
       className={cn(
         "size-11 shrink-0 border-primary/15 bg-white text-primary hover:border-primary/30 hover:bg-secondary",
-        isSaved && "border-primary bg-primary text-white hover:bg-primary/90 hover:text-white",
+        isSaved && "border-primary/15 bg-white text-accent shadow-none hover:border-primary/30 hover:bg-white hover:text-accent",
         className,
       )}
     >

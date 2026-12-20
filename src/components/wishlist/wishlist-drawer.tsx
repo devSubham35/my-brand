@@ -1,17 +1,18 @@
 "use client";
 
-import { Heart, LoaderCircle, PackageX, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Heart, LoaderCircle, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { AddToCartButton } from "@/components/products/add-to-cart-button";
+import { ProductCardActions } from "@/components/products/product-card-actions";
 import { ProductImage } from "@/components/products/product-image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useWishlistProductIds } from "@/hooks/use-wishlist-product-ids";
 import { useWishlistProducts } from "@/hooks/use-wishlist-products";
 import { formatPrice } from "@/lib/format";
+import { useCartStore } from "@/stores/cart-store";
 import { useWishlistStore } from "@/stores/wishlist-store";
 
 export function WishlistDrawer() {
@@ -43,16 +44,16 @@ export function WishlistDrawer() {
         className="inset-y-0 right-0 left-auto top-0 h-dvh w-full max-w-[30rem] translate-x-0 translate-y-0 gap-0 overflow-hidden rounded-none border-y-0 border-r-0 border-l border-primary/10 bg-background p-0 shadow-[-24px_0_80px_rgba(10,31,21,0.28)] duration-300 data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-[30rem]"
       >
         <div className="flex h-full min-h-0 flex-col">
-          <div className="flex h-20 shrink-0 items-center justify-between border-b border-white/10 bg-primary px-5 text-primary-foreground sm:px-6">
+          <div className="flex h-20 shrink-0 items-center gap-3 border-b border-white/10 bg-primary px-4 text-primary-foreground sm:px-5">
+            <DialogClose className="grid size-10 shrink-0 place-items-center rounded-lg text-white transition hover:bg-white/10 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label="Close wishlist">
+              <ArrowLeft className="size-5" />
+            </DialogClose>
             <div>
               <DialogTitle className="font-display text-2xl uppercase tracking-[-0.04em] text-white">Your wishlist</DialogTitle>
               <DialogDescription className="mt-1 text-xs font-bold text-white/55">
                 {count} saved {count === 1 ? "flavour" : "flavours"}
               </DialogDescription>
             </div>
-            <DialogClose className="grid size-11 place-items-center rounded-lg border border-white/15 text-white transition hover:border-accent hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label="Close wishlist">
-              <X className="size-5" />
-            </DialogClose>
           </div>
           <WishlistDrawerContents closeDrawer={() => setOpen(false)} />
         </div>
@@ -63,6 +64,7 @@ export function WishlistDrawer() {
 
 function WishlistDrawerContents({ closeDrawer }: { closeDrawer: () => void }) {
   const productIds = useWishlistProductIds();
+  const cartCount = useCartStore((state) => state.items.reduce((total, item) => total + item.quantity, 0));
   const removeProduct = useWishlistStore((state) => state.removeProduct);
   const productsQuery = useWishlistProducts(productIds);
 
@@ -105,11 +107,14 @@ function WishlistDrawerContents({ closeDrawer }: { closeDrawer: () => void }) {
     <>
       <div className="themed-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
         {productsQuery.data.products.map((product) => {
-          const inStock = product.stockQuantity > 0;
+          const hasDiscount = product.compareAtPricePaise !== null && product.compareAtPricePaise > product.pricePaise;
+          const discountPercent = hasDiscount
+            ? Math.round(((product.compareAtPricePaise! - product.pricePaise) / product.compareAtPricePaise!) * 100)
+            : 0;
           return (
-            <article key={product.id} className="grid grid-cols-[5.5rem_1fr] gap-4 rounded-2xl border border-primary/10 bg-card p-3 shadow-sm">
+            <article key={product.id} className="grid grid-cols-[5.25rem_1fr] gap-4 rounded-2xl border border-primary/10 bg-white p-3 shadow-sm">
               <Link href={`/products/${product.slug}`} onClick={closeDrawer} className="relative aspect-square overflow-hidden rounded-xl bg-secondary">
-                <ProductImage src={product.imageUrl} alt={product.name} fill sizes="88px" className="object-cover" />
+                <ProductImage src={product.imageUrl} alt={product.name} fill sizes="84px" className="object-cover" />
               </Link>
               <div className="min-w-0">
                 <div className="flex items-start justify-between gap-2">
@@ -126,29 +131,22 @@ function WishlistDrawerContents({ closeDrawer }: { closeDrawer: () => void }) {
                     onClick={() => {
                       removeProduct(product.id);
                       toast.success(`${product.name} removed from your wishlist.`);
+                      if (productIds.length === 1) closeDrawer();
                     }}
                   >
                     <Trash2 className="size-3.5" />
                   </Button>
                 </div>
 
-                <div className="mt-3 flex items-end justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-base font-black text-primary">{formatPrice(product.pricePaise)}</span>
-                      {product.compareAtPricePaise !== null && product.compareAtPricePaise > product.pricePaise && (
-                        <del className="text-xs font-semibold text-muted-foreground">{formatPrice(product.compareAtPricePaise)}</del>
-                      )}
-                    </div>
-                    <p className={inStock ? "mt-1 text-xs font-bold text-emerald-700" : "mt-1 text-xs font-bold text-red-700"}>
-                      {inStock ? `${product.stockQuantity} packs in stock` : "Currently out of stock"}
-                    </p>
+                <div className="mt-1 flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <span className="text-base font-black text-primary">{formatPrice(product.pricePaise)}</span>
+                    {hasDiscount && (
+                      <del className="text-xs font-semibold text-muted-foreground">{formatPrice(product.compareAtPricePaise!)}</del>
+                    )}
+                    {hasDiscount && <span className="rounded-full bg-accent/25 px-2.5 py-1 text-[0.65rem] font-black text-primary">Save {discountPercent}%</span>}
                   </div>
-                  {inStock ? (
-                    <AddToCartButton product={product} label="Add" icon="plus" size="sm" className="h-9 px-4" />
-                  ) : (
-                    <Button type="button" size="sm" disabled className="h-9 px-3"><PackageX className="size-3.5" />Sold out</Button>
-                  )}
+                  <ProductCardActions product={product} compact className="w-24 shrink-0" />
                 </div>
               </div>
             </article>
@@ -158,13 +156,25 @@ function WishlistDrawerContents({ closeDrawer }: { closeDrawer: () => void }) {
         {unavailableProductIds.map((productId) => (
           <article key={productId} className="flex items-center justify-between gap-3 rounded-2xl border border-red-900/15 bg-red-50 p-4">
             <div><h2 className="text-sm font-black text-red-950">Product unavailable</h2><p className="mt-1 text-xs text-red-900/65">This saved product is no longer available.</p></div>
-            <Button type="button" variant="ghost" size="icon" className="size-9 text-red-800 hover:bg-red-100" onClick={() => removeProduct(productId)} aria-label="Remove unavailable product"><Trash2 className="size-4" /></Button>
+            <Button type="button" variant="ghost" size="icon" className="size-9 text-red-800 hover:bg-red-100" onClick={() => {
+              removeProduct(productId);
+              if (productIds.length === 1) closeDrawer();
+            }} aria-label="Remove unavailable product"><Trash2 className="size-4" /></Button>
           </article>
         ))}
       </div>
 
       <div className="shrink-0 border-t border-primary/10 bg-card p-5 shadow-[0_-12px_35px_rgba(24,61,43,0.08)] sm:p-6">
-        <Button className="w-full" onClick={closeDrawer}>Continue shopping</Button>
+        {cartCount > 0 ? (
+          <Button className="w-full" asChild>
+            <Link href="/checkout" onClick={closeDrawer}>
+              Continue to checkout
+              <ArrowRight className="size-4" />
+            </Link>
+          </Button>
+        ) : (
+          <Button className="w-full" onClick={closeDrawer}>Continue shopping</Button>
+        )}
       </div>
     </>
   );

@@ -191,6 +191,13 @@
   );
 }
 
+.savings-banner {
+  padding: 14px 16px;
+  background: linear-gradient(90deg, #dff56a 0%, #b8e600 100%);
+  color: #123c29;
+  border-bottom: 1px solid rgb(24 61 43 / 0.14);
+}
+
 .marquee {
   animation: marquee 30s linear infinite;
 }
