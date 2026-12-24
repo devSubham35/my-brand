@@ -8,13 +8,13 @@ const launchPrinciples = [
 
 export function TestimonialsSection() {
   return (
-    <section className="bg-accent px-4 py-16 text-primary sm:px-8 sm:py-20 lg:px-12 lg:py-24">
+    <div data-scroll-group="no-fake-hype" className="bg-accent px-4 py-16 text-primary sm:px-8 sm:py-20 lg:px-12 lg:py-24">
       <div className="mx-auto max-w-7xl">
         <div className="grid gap-8 md:grid-cols-[0.8fr_1.2fr] md:items-end">
-          <div><p className="text-xs font-black uppercase tracking-[0.22em] text-primary/55">Built launch-ready</p><h2 className="mt-3 font-display text-[clamp(3.25rem,10vw,5.75rem)] uppercase leading-[0.84] tracking-[-0.07em]">No fake hype.</h2></div>
-          <p className="max-w-xl text-base font-semibold leading-7 text-primary/65 md:justify-self-end">Straight answers, verified details and a product experience built with care from shelf to snack break.</p>
+          <div><p data-scroll-reveal="copy" className="text-xs font-black uppercase tracking-[0.22em] text-primary/55">Built launch-ready</p><h2 data-scroll-reveal="heading" className="mt-3 font-display text-[clamp(3.25rem,10vw,5.75rem)] uppercase leading-[0.84] tracking-[-0.07em]">No fake hype.</h2></div>
+          <p data-scroll-reveal="copy" className="max-w-xl text-base font-semibold leading-7 text-primary/65 md:justify-self-end">Straight answers, verified details and a product experience built with care from shelf to snack break.</p>
         </div>
-        <div className="mt-10 grid gap-5 md:grid-cols-3">
+        <div data-scroll-cards className="mt-10 grid gap-5 md:grid-cols-3">
           {launchPrinciples.map(({ icon: Icon, title, copy }, index) => (
             <article key={title} className="relative overflow-hidden rounded-[2rem] border border-primary/10 bg-background p-7 shadow-[0_10px_0_rgba(24,61,43,0.12)] transition hover:-translate-y-1 hover:shadow-[0_14px_0_rgba(24,61,43,0.14)]">
               <span className="grid size-12 place-items-center rounded-full bg-secondary"><Icon className="size-5 text-primary" /></span>
@@ -25,6 +25,6 @@ export function TestimonialsSection() {
           ))}
         </div>
       </div>
-    </section>
+    </div>
   );
 }

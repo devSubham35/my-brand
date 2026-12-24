@@ -35,3 +35,6 @@ next-env.d.ts
 
 # Neon local project link
 .neon
+
+# Local design verification (browser profiles and captures)
+/.taste-skill/
