@@ -31,7 +31,7 @@ export function ProductCardGallery({ images, productName, productHref, priority 
 
   return (
     <div className="relative aspect-[5/4] overflow-hidden bg-secondary">
-      <Link href={productHref} className="absolute inset-0 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-accent">
+      <Link data-gallery-link href={productHref} className="absolute inset-0 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-accent">
         <ProductImage
           key={currentImage.url}
           src={currentImage.url}

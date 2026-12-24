@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <ContentPage
+      illustration="/images/bros-seasoning.webp"
       eyebrow="About BROS MAKHANA"
       title="A bolder kind of snack break."
       intro={<>BROS MAKHANA is a modern Indian snack brand built around one simple invitation: <strong>SNACK LIKE A BRO.</strong></>}

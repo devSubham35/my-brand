@@ -8,7 +8,7 @@ export default function proxy(request: NextRequest) {
   );
 
   return auth.middleware({
-    loginUrl: `/login?next=${encodeURIComponent(returnTo)}`,
+    loginUrl: `/?auth=login&next=${encodeURIComponent(returnTo)}`,
   })(request);
 }
 

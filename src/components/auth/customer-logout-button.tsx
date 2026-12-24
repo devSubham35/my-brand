@@ -8,7 +8,7 @@ import { logoutCustomer } from "@/app/(storefront)/customer-auth-actions";
 import { ConfirmationDialog } from "@/components/common/confirmation-dialog";
 import { Button } from "@/components/ui/button";
 
-export function CustomerLogoutButton() {
+export function CustomerLogoutButton({ onLogout }: { onLogout?: () => void }) {
   const router = useRouter();
 
   return (
@@ -20,6 +20,7 @@ export function CustomerLogoutButton() {
       onConfirm={async () => {
         try {
           await logoutCustomer();
+          onLogout?.();
           toast.success("Signed out successfully.");
           router.replace("/");
           router.refresh();

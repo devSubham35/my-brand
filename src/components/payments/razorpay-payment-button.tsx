@@ -146,7 +146,7 @@ export function RazorpayPaymentButton({
                   duration: 8000,
                 });
               } else {
-                toast.success("Payment verified successfully.");
+                toast.success("Payment completed.");
               }
               router.refresh();
             })
@@ -179,13 +179,13 @@ export function RazorpayPaymentButton({
         type="button"
         variant="lime"
         size="lg"
-        className="w-full"
+        className="h-auto min-h-14 w-full rounded-full px-3 py-3 max-[360px]:text-sm"
         onClick={() => void startPayment()}
         disabled={state !== "idle"}
       >
-        {state === "idle" ? <><CreditCard className="size-4" />Pay securely with Razorpay</> : <><LoaderCircle className="size-4 animate-spin" />{state === "verifying" ? "Verifying payment…" : "Starting payment…"}</>}
+        {state === "idle" ? <><CreditCard className="size-4" />Pay with Razorpay</> : <><LoaderCircle className="size-4 animate-spin" />{state === "verifying" ? "Verifying payment…" : "Starting payment…"}</>}
       </Button>
-      <p className="mt-3 text-center text-[0.7rem] leading-5 text-muted-foreground">Cards, UPI, netbanking, wallets and other methods appear according to your Razorpay account configuration.</p>
+      <p className="mt-3 text-center text-xs leading-5 text-white/80">Choose from available payment methods in Razorpay.</p>
     </div>
   );
 }

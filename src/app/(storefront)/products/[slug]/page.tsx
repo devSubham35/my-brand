@@ -86,7 +86,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   };
 
   return (
-    <div className="bg-background px-5 py-8 sm:px-8 lg:px-12 lg:py-10">
+    <div className="store-page snack-width product-detail">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
@@ -94,12 +94,12 @@ export default async function ProductPage({ params }: ProductPageProps) {
       <div className="mx-auto max-w-7xl">
         <Link href="/products" className="inline-flex items-center gap-2 text-sm font-bold text-primary/65 hover:text-primary"><ArrowLeft className="size-4" /> Back to all flavours</Link>
 
-        <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] lg:items-start lg:justify-center lg:gap-10">
+        <div className="product-spread">
           <ProductGallery images={product.galleryImages} productName={product.name} />
 
-          <div className="lg:sticky lg:top-28">
-            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.18em] text-primary/55"><Leaf className="size-4 text-accent" /> Makhana · {product.packSizeGrams} g</div>
-            <h1 className="mt-4 max-w-3xl font-display text-5xl uppercase leading-[0.9] tracking-[-0.06em] text-primary sm:text-6xl">{product.name}</h1>
+          <div className="min-w-0">
+            <div className="pack-label"><Leaf className="size-4" /> Makhana · {product.packSizeGrams} g</div>
+            <h1 className="snack-title mt-5">{product.name}</h1>
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
               <p className="text-3xl font-black tracking-tight text-primary">{formatPrice(product.pricePaise)}</p>
               {savingsPaise !== null && product.compareAtPricePaise !== null && (
@@ -115,9 +115,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
               <span className="text-muted-foreground">(1,150 reviews)</span>
             </a>
             <p className="mt-4 max-w-2xl text-base leading-7 text-muted-foreground">{product.description}</p>
-            <div className="mt-5"><ProductPurchase product={{ id: product.id, slug: product.slug, name: product.name, description: product.description, imageUrl: product.galleryImages[0]?.url ?? product.imageUrl, pricePaise: product.pricePaise, compareAtPricePaise: product.compareAtPricePaise, packSizeGrams: product.packSizeGrams, stockQuantity: product.stockQuantity }} /></div>
+            <div className="purchase mt-6"><ProductPurchase product={{ id: product.id, slug: product.slug, name: product.name, description: product.description, imageUrl: product.galleryImages[0]?.url ?? product.imageUrl, pricePaise: product.pricePaise, compareAtPricePaise: product.compareAtPricePaise, packSizeGrams: product.packSizeGrams, stockQuantity: product.stockQuantity }} /></div>
 
-            <div className="mt-6 grid gap-8 border-t border-primary/10 pt-6 sm:grid-cols-2">
+            <div className="mt-8 grid gap-6 border-t border-primary/25 pt-6 sm:grid-cols-2">
               <div>
                 <h2 className="text-xs font-black uppercase tracking-[0.18em] text-primary">Ingredients</h2>
                 <p className="mt-4 text-sm leading-7 text-muted-foreground">{product.ingredients.join(", ")}</p>
@@ -134,15 +134,15 @@ export default async function ProductPage({ params }: ProductPageProps) {
           </div>
         </div>
 
-        <section className="mt-14 border-t border-primary/10 pt-10" aria-labelledby="customer-reviews-title">
+        <section className="mt-16 border-t border-primary/25 pt-12" aria-labelledby="customer-reviews-title">
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
             <div>
               <p className="text-xs font-black uppercase tracking-[0.18em] text-primary/55">Customer reviews</p>
-              <h2 id="customer-reviews-title" className="mt-2 font-display text-4xl uppercase tracking-[-0.04em] text-primary sm:text-5xl">
-                Crunch approved.
+              <h2 id="customer-reviews-title" className="snack-title mt-3 scroll-mt-32">
+                Crunch <em>approved.</em>
               </h2>
             </div>
-            <div className="flex w-fit items-center gap-4 rounded-2xl bg-secondary px-5 py-3 text-primary">
+            <div className="flex w-fit items-center gap-4 rounded-3xl bg-accent px-5 py-3 text-primary">
               <strong className="text-3xl font-black">4.8</strong>
               <div>
                 <div className="flex gap-0.5" aria-label="Rated 4.8 out of 5">
@@ -155,7 +155,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
           <div className="mt-7 grid gap-4 md:grid-cols-3">
             {staticReviews.map((review) => (
-              <article key={review.name} className="rounded-2xl border border-primary/10 bg-white p-5 shadow-[0_10px_30px_rgba(24,61,43,0.06)]">
+              <article key={review.name} className="rounded-3xl border border-primary/15 bg-card p-6">
                 <div className="flex gap-0.5" aria-hidden="true">
                   {Array.from({ length: 5 }, (_, index) => <Star key={index} className="size-3.5 fill-amber-400 text-amber-500" />)}
                 </div>

@@ -1,7 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { Minus, Plus, ShoppingBag } from "lucide-react";
+import { ArrowRight, Minus, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ProductImage } from "@/components/products/product-image";
@@ -24,11 +25,13 @@ export function CartView() {
   } = useCartDetails();
   if (items.length === 0) {
     return (
-      <div className="flex min-h-72 flex-col items-center justify-center rounded-[2rem] border border-dashed border-primary/20 bg-card text-center">
-        <span className="grid size-20 place-items-center rounded-full bg-secondary text-primary"><ShoppingBag className="size-8" /></span>
-        <h2 className="mt-6 text-2xl font-black text-primary">Your bag is feeling light.</h2>
-        <p className="mt-2 text-sm text-muted-foreground">Choose a flavour and give it something crunchy to carry.</p>
-        <Button className="mt-7" asChild><Link href="/products">Browse flavours</Link></Button>
+      <div className="empty-bag">
+        <Image loading="eager" src="/images/bros-tandoori.webp" width={1254} height={1254} sizes="(max-width: 760px) 70vw, 360px" alt="" />
+        <div>
+          <h2 className="snack-title">Your bag is feeling light.</h2>
+          <p className="mt-4 leading-7">Choose a flavour and give it something crunchy to carry.</p>
+          <Link href="/products" className="snack-cta mt-7">Browse flavours <ArrowRight /></Link>
+        </div>
       </div>
     );
   }
@@ -59,20 +62,20 @@ export function CartView() {
         {availableLines.map(({ product, quantity }) => {
           const maxQuantity = Math.min(MAX_CART_QUANTITY, product.stockQuantity);
           return (
-            <article key={product.id} className="grid grid-cols-[6.5rem_1fr] gap-5 rounded-[2rem] border border-primary/10 bg-card p-4 sm:grid-cols-[8rem_1fr] sm:p-5">
+            <article key={product.id} className="grid grid-cols-[5rem_1fr] gap-4 rounded-[2rem] border border-primary/10 bg-card p-4 sm:grid-cols-[9rem_1fr] sm:gap-6 sm:p-5">
               <Link href={`/products/${product.slug}`} className="relative aspect-square overflow-hidden rounded-2xl bg-secondary">
                 <ProductImage src={product.imageUrl} alt={product.name} fill sizes="128px" className="object-cover" />
               </Link>
               <div className="flex min-w-0 flex-col justify-between gap-5">
                 <div className="flex justify-between gap-3">
                   <div>
-                    <Link href={`/products/${product.slug}`} className="text-xl font-black tracking-[-0.035em] text-primary hover:text-primary/70">{product.name}</Link>
+                    <Link href={`/products/${product.slug}`} className="text-lg sm:text-2xl font-black tracking-[-0.035em] text-primary hover:text-primary/70">{product.name}</Link>
                     <p className="mt-1 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">{product.packSizeGrams} g pack</p>
                   </div>
                   <RemoveCartItemButton productName={product.name} size="default" onRemove={() => removeItem(product.id)} className="size-9" />
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center rounded-lg bg-secondary px-1">
+                  <div className="flex items-center rounded-full bg-secondary px-1">
                     <Button type="button" variant="ghost" size="icon" className="size-9 text-primary hover:bg-transparent hover:text-primary" onClick={() => setQuantity(product.id, quantity - 1)} aria-label={`Decrease ${product.name} quantity`}><Minus className="size-3" /></Button>
                     <span className="w-8 text-center text-sm font-black">{quantity}</span>
                     <Button type="button" variant="ghost" size="icon" className="size-9 text-primary hover:bg-transparent hover:text-primary disabled:text-primary/30 disabled:opacity-100" onClick={() => setQuantity(product.id, quantity + 1)} disabled={quantity >= maxQuantity} aria-label={`Increase ${product.name} quantity`}><Plus className="size-3" /></Button>
@@ -98,7 +101,7 @@ export function CartView() {
       <aside className="rounded-[2rem] bg-primary p-7 text-primary-foreground lg:sticky lg:top-28">
         <p className="text-xs font-black uppercase tracking-[0.18em] text-accent">Order summary</p>
         <div className="mt-7 flex justify-between border-b border-primary-foreground/15 pb-5 text-sm"><span className="text-primary-foreground/65">Subtotal</span><span className="font-black">{formatPrice(subtotalPaise)}</span></div>
-        <p className="mt-5 text-xs leading-5 text-primary-foreground/55">{productsQuery.isFetching ? "Checking current prices and stock…" : productsQuery.isError ? "Your saved bag is available, but server validation must succeed before checkout." : "Prices and stock were refreshed from the server. Checkout will verify them again before creating an order."}</p>
+        <p className="mt-5 text-xs leading-5 text-primary-foreground/80">{productsQuery.isFetching ? "Checking current prices and stock…" : productsQuery.isError ? "Your saved bag is available, but server validation must succeed before checkout." : "Prices and stock were refreshed from the server. Checkout will verify them again before creating an order."}</p>
         {canCheckout ? (
           <Button variant="lime" size="lg" className="mt-7 w-full" asChild><Link href="/checkout">Continue to checkout</Link></Button>
         ) : productsQuery.isError ? (

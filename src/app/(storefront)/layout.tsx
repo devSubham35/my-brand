@@ -3,6 +3,10 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { getShopNavigationProducts } from "@/data/products";
 
+import "@fontsource/anton/latin-400.css";
+import "@/components/sections/snack-home.css";
+import "./storefront.css";
+
 export default async function StorefrontLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -16,7 +20,7 @@ export default async function StorefrontLayout({
   return (
     <QueryProvider>
       <SiteHeader shopProducts={shopProducts} />
-      <main className="overflow-x-clip">{children}</main>
+      <main className="storefront overflow-x-clip">{children}</main>
       <SiteFooter />
     </QueryProvider>
   );

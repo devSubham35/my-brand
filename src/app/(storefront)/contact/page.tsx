@@ -11,6 +11,7 @@ export const metadata: Metadata = {
 export default function ContactPage() {
   return (
     <ContentPage
+      illustration="/images/bros-bowl.webp"
       eyebrow="Contact"
       title="Let’s talk snacks."
       intro="Our verified customer-support details will appear here before the store opens for commercial orders."

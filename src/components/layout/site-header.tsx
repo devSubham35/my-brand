@@ -3,8 +3,9 @@
 import { ArrowRight, ArrowUpRight, ChevronDown, LogIn, Menu, UserPlus, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
+import { AccountDrawer, type AuthView } from "@/components/auth/account-drawer";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { CartDrawer } from "@/components/cart/cart-drawer";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,10 @@ import { cn } from "@/lib/utils";
 
 type ShopProductLink = { id: string; label: string; href: string };
 
+const homeNavigation = storefrontNavigationItems.map((item) =>
+  item.id === "story" ? { ...item, href: "/#story" } : item,
+);
+
 const desktopNavLinkClass =
   "relative rounded-full px-3 py-2.5 text-[0.82rem] font-bold whitespace-nowrap text-white/72 transition-colors after:absolute after:inset-x-3 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-accent after:transition-transform hover:text-white hover:after:scale-x-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent aria-[current=page]:text-accent aria-[current=page]:after:scale-x-100 xl:px-4 xl:text-sm xl:after:inset-x-4";
 const mobileNavLinkClass =
@@ -28,7 +33,10 @@ export function SiteHeader({ shopProducts }: { shopProducts: ShopProductLink[] }
   const [scrolled, setScrolled] = useState(false);
   const [activeHash, setActiveHash] = useState("");
   const pathname = usePathname();
-  const { data: session } = authClient.useSession();
+  const navigation = pathname === "/" ? homeNavigation : storefrontNavigationItems;
+  const { data: session, refetch } = authClient.useSession();
+  const [authView, setAuthView] = useState<AuthView | null>(null);
+  const [wishlistOpen, setWishlistOpen] = useState(false);
 
   useEffect(() => {
     const updateScrollState = () => setScrolled(window.scrollY > 12);
@@ -51,14 +59,14 @@ export function SiteHeader({ shopProducts }: { shopProducts: ShopProductLink[] }
   };
 
   return (
-    <header className={cn("sticky top-0 z-40 border-b text-primary-foreground backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-300", scrolled ? "border-white/12 bg-primary/98 shadow-[0_10px_35px_rgba(8,28,18,0.2)]" : "border-white/8 bg-primary/95 shadow-[0_5px_20px_rgba(8,28,18,0.1)]")}>
+    <header data-store-header className={cn("sticky top-0 z-40 border-b text-primary-foreground backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-300", scrolled ? "border-white/12 bg-primary/98 shadow-[0_10px_35px_rgba(8,28,18,0.2)]" : "border-white/8 bg-primary/95 shadow-[0_5px_20px_rgba(8,28,18,0.1)]")}>
       <div className="mx-auto grid h-[4.75rem] max-w-7xl grid-cols-[1fr_auto] items-center gap-3 px-4 sm:px-8 lg:h-20 lg:grid-cols-[minmax(10rem,1fr)_auto_minmax(10rem,1fr)] lg:gap-2 lg:px-6 xl:grid-cols-[minmax(11rem,1fr)_auto_minmax(11rem,1fr)] xl:gap-4 xl:px-12">
         <Link href="/" aria-label="BROS MAKHANA home" className="w-fit rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-primary">
           <BrandMark className="h-10 sm:h-11 lg:h-11 xl:h-12" />
         </Link>
 
         <nav className="hidden items-center justify-center lg:flex" aria-label="Main navigation">
-          {storefrontNavigationItems.map((item) => {
+          {navigation.map((item) => {
             const active = isStorefrontNavigationActive(item, pathname, activeHash);
             if (item.hasShopMenu) {
               return (
@@ -94,26 +102,16 @@ export function SiteHeader({ shopProducts }: { shopProducts: ShopProductLink[] }
         </nav>
 
         <div className="flex items-center justify-end gap-1 sm:gap-1.5">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="hidden size-11 text-primary-foreground hover:bg-white/10 hover:text-white lg:inline-flex lg:size-10 xl:size-11" aria-label={session?.user ? "Open account menu" : "Open sign-in menu"}>
-                <UserRound className="size-5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel>{session?.user ? "Your account" : "Customer account"}</DropdownMenuLabel>
-              {session?.user ? (
-                <DropdownMenuItem asChild><Link href="/account">My Account <ArrowRight className="size-4 text-primary/35" /></Link></DropdownMenuItem>
-              ) : (
-                <>
-                  <DropdownMenuItem asChild><Link href="/login"><LogIn className="size-4 text-primary/55" />Login</Link></DropdownMenuItem>
-                  <DropdownMenuItem asChild><Link href="/signup"><UserPlus className="size-4 text-primary/55" />Sign Up</Link></DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <WishlistDrawer />
+          <Suspense fallback={<span className="grid size-11 place-items-center"><UserRound className="size-5" /></span>}>
+            <AccountDrawer
+              view={authView}
+              setView={setAuthView}
+              user={session?.user}
+              refreshSession={refetch}
+              openWishlist={() => setWishlistOpen(true)}
+            />
+          </Suspense>
+          <WishlistDrawer open={wishlistOpen} setOpen={setWishlistOpen} />
           <CartDrawer />
 
           <Dialog open={menuOpen} onOpenChange={updateMobileMenu}>
@@ -133,7 +131,7 @@ export function SiteHeader({ shopProducts }: { shopProducts: ShopProductLink[] }
                 <nav className="themed-scrollbar flex-1 overflow-y-auto px-5 py-7" aria-label="Mobile navigation">
                   <p className="mb-4 text-[0.65rem] font-black uppercase tracking-[0.22em] text-accent">Explore BROS</p>
                   <div className="border-y border-white/10">
-                    {storefrontNavigationItems.map((item, index) => {
+                    {navigation.map((item, index) => {
                       const active = isStorefrontNavigationActive(item, pathname, activeHash);
                       if (item.hasShopMenu) {
                         return (
@@ -164,8 +162,8 @@ export function SiteHeader({ shopProducts }: { shopProducts: ShopProductLink[] }
                     <Link href="/account" onClick={closeMobileMenu} className="flex h-11 items-center justify-center gap-2 rounded-lg bg-accent font-bold text-primary transition hover:bg-secondary"><UserRound className="size-4" />My Account</Link>
                   ) : (
                     <div className="grid grid-cols-2 gap-2">
-                      <Link href="/login" onClick={closeMobileMenu} className="flex h-11 items-center justify-center gap-2 rounded-lg bg-accent font-bold text-primary transition hover:bg-secondary"><LogIn className="size-4" />Login</Link>
-                      <Link href="/signup" onClick={closeMobileMenu} className="flex h-11 items-center justify-center gap-2 rounded-lg border border-white/20 font-bold text-white transition hover:border-accent hover:text-accent"><UserPlus className="size-4" />Sign Up</Link>
+                      <button type="button" onClick={() => { closeMobileMenu(); setAuthView("login"); }} className="flex h-11 items-center justify-center gap-2 rounded-lg bg-accent font-bold text-primary transition hover:bg-secondary"><LogIn className="size-4" />Login</button>
+                      <button type="button" onClick={() => { closeMobileMenu(); setAuthView("signup"); }} className="flex h-11 items-center justify-center gap-2 rounded-lg border border-white/20 font-bold text-white transition hover:border-accent hover:text-accent"><UserPlus className="size-4" />Sign Up</button>
                     </div>
                   )}
                   <p className="mt-4 text-center text-[0.65rem] font-black uppercase tracking-[0.18em] text-white/35">Snack like a bro.</p>

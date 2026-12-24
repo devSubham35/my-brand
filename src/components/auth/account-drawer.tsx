@@ -1,0 +1,145 @@
+"use client";
+
+import { gsap } from "gsap";
+import { ArrowRight, Headphones, Heart, LayoutGrid, Package, UserRound, X } from "lucide-react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+
+import { safeCustomerRedirect } from "@/lib/auth/safe-redirect";
+import { BrandMark } from "@/components/brand/brand-mark";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { ForgotPasswordForm, LoginForm, SignupForm } from "./customer-auth-forms";
+import { CustomerLogoutButton } from "./customer-logout-button";
+
+export type AuthView = "login" | "signup" | "forgot";
+type DrawerProps = {
+  view: AuthView | null;
+  setView: (view: AuthView | null) => void;
+  user?: { name: string };
+  refreshSession: () => void;
+  openWishlist: () => void;
+};
+
+const screens = {
+  login: ["Welcome", "back.", "Sign in to track orders and check out faster."],
+  signup: ["Join the", "crew.", "Create your account to keep track of every order."],
+  forgot: ["Reset", "password.", "Enter your email and we’ll send you a reset link."],
+};
+
+export function AccountDrawer({ view, setView, user, refreshSession, openWishlist }: DrawerProps) {
+  const router = useRouter();
+  const query = useSearchParams();
+  const auth = query.get("auth");
+  const linkedView = auth === "login" || auth === "signup" ? auth : null;
+  const activeView = view ?? linkedView;
+  const next = linkedView && query.has("next") ? safeCustomerRedirect(query.get("next")) : undefined;
+  const oauthError = linkedView ? query.get("error") ?? query.get("oauthError") ?? undefined : undefined;
+
+  useEffect(() => {
+    if (user && linkedView) router.replace(next ?? "/account");
+  }, [user, linkedView, next, router]);
+
+  function close() {
+    setView(null);
+    if (!linkedView) return;
+    const url = new URL(window.location.href);
+    for (const key of ["auth", "next", "error", "oauthError"]) url.searchParams.delete(key);
+    window.history.replaceState(null, "", url);
+  }
+
+  const name = user?.name.trim() || "Bro";
+  const initials = name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
+  function finish() {
+    close();
+    refreshSession();
+    if (!user && next) router.replace(next);
+    if (!user) router.refresh();
+  }
+
+  return (
+    <Dialog open={activeView !== null} onOpenChange={open => open ? setView("login") : close()}>
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={user ? "Open account menu" : "Sign in"}
+          className={user ? "size-10 bg-secondary text-sm" : "size-11 lg:size-10 xl:size-11"}>
+          {user ? initials : <UserRound className="size-5" />}
+        </Button>
+      </DialogTrigger>
+      <DialogContent
+        key={user ? "account" : "auth"}
+        showCloseButton={false}
+        className={user ? "account-panel account-shortcuts" : "account-panel"}
+        data-lenis-prevent
+      >
+        <div className="flex items-center justify-between border-b border-primary/15 pb-5">
+          <BrandMark className="h-12" />
+          <DialogClose aria-label="Close account" className="grid size-11 cursor-pointer place-items-center rounded-full border border-primary/25 hover:bg-secondary">
+            <X className="size-5" />
+          </DialogClose>
+        </div>
+        {user ? (
+          <div className="account-options">
+            <DialogTitle>Hey, {name.split(/\s+/)[0]}!</DialogTitle>
+            <DialogDescription className="sr-only">Your account shortcuts</DialogDescription>
+            <DialogClose asChild><Link href="/account"><LayoutGrid /> Overview <ArrowRight /></Link></DialogClose>
+            <DialogClose asChild><Link href="/account/orders"><Package /> My orders <ArrowRight /></Link></DialogClose>
+            <DialogClose asChild><button onClick={openWishlist}><Heart /> Wishlist <ArrowRight /></button></DialogClose>
+            <DialogClose asChild><Link href="/account/profile"><UserRound /> My profile <ArrowRight /></Link></DialogClose>
+            <DialogClose asChild><Link href="/contact"><Headphones /> Help <ArrowRight /></Link></DialogClose>
+            <div className="mt-6 rounded-full bg-primary"><CustomerLogoutButton onLogout={finish} /></div>
+          </div>
+        ) : (
+          <AuthScreens initialView={activeView ?? "login"} next={next} oauthError={oauthError} onAuthenticated={finish} />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AuthScreens({ initialView, next, oauthError, onAuthenticated }: {
+  initialView: AuthView;
+  next?: string;
+  oauthError?: string;
+  onAuthenticated: () => void;
+}) {
+  const [screen, setScreen] = useState(initialView);
+  const content = useRef<HTMLDivElement>(null);
+  const [title, accent, description] = screens[screen];
+
+  useLayoutEffect(() => {
+    const panel = content.current?.closest(".account-panel");
+    if (!panel || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const animation = gsap.from(panel, { xPercent: 100, duration: .42, ease: "power3.out", clearProps: "transform" });
+    return () => { animation.revert(); };
+  }, []);
+
+  useLayoutEffect(() => {
+    const root = content.current;
+    if (!root) return;
+    root.closest(".account-panel")?.scrollTo(0, 0);
+    root.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const animation = gsap.timeline().from(root.querySelectorAll("h2, [data-slot=dialog-description], button.w-full, fieldset > label, .auth-switch"), {
+      y: 14, opacity: 0, duration: .3, stagger: .045, ease: "power2.out", clearProps: "transform,opacity",
+    });
+    return () => { animation.revert(); };
+  }, [screen]);
+
+  return (
+    <div ref={content}>
+      <DialogTitle tabIndex={-1} className="outline-none">{title} <em>{accent}</em></DialogTitle>
+      <DialogDescription className="mb-7 mt-3 text-sm leading-6 text-primary/80">{description}</DialogDescription>
+      {screen === "login" && <LoginForm next={next} oauthError={oauthError} onAuthenticated={onAuthenticated} onForgot={() => setScreen("forgot")} />}
+      {screen === "signup" && <SignupForm onAuthenticated={onAuthenticated} />}
+      {screen === "forgot" && <ForgotPasswordForm />}
+      <div className="auth-switch">
+        {screen === "login" ? (
+          <>New here? <button onClick={() => setScreen("signup")}>Create an account</button></>
+        ) : (
+          <>{screen === "signup" && "Already a member? "}<button onClick={() => setScreen("login")}>{screen === "signup" ? "Sign in" : "Back to sign in"}</button></>
+        )}
+      </div>
+    </div>
+  );
+}

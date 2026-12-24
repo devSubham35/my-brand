@@ -31,6 +31,13 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  async redirects() {
+    return [
+      { source: "/login", destination: "/?auth=login", permanent: false },
+      { source: "/signup", destination: "/?auth=signup", permanent: false },
+      { source: "/register", destination: "/?auth=signup", permanent: false },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

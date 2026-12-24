@@ -45,8 +45,8 @@ export async function customerOwnsOrder(
 
 export async function getCustomerOrders(
   authUserId: string,
-  limit = 50,
-): Promise<CustomerOrderSummary[]> {
+  { limit, offset = 0, past = false }: { limit: number; offset?: number; past?: boolean },
+): Promise<{ orders: CustomerOrderSummary[]; total: number }> {
   await releaseExpiredReservations();
   const result = await pool.query<{
     reference: string;
@@ -54,24 +54,27 @@ export async function getCustomerOrders(
     total_paise: number;
     status: string;
     payment_status: string;
+    total_count: number;
   }>(
     `SELECT o.reference, o.created_at, o.total_paise, o.status,
-            p.status AS payment_status
+            p.status AS payment_status, count(*) OVER()::int AS total_count
        FROM orders o
        JOIN customers c ON c.id = o.customer_id
        JOIN payments p ON p.order_id = o.id
       WHERE c.auth_user_id = $1
-      ORDER BY o.created_at DESC
-      LIMIT $2`,
-    [authUserId, Math.min(Math.max(limit, 1), 100)],
+        AND (NOT $4::boolean OR o.status IN ('delivered', 'cancelled', 'expired'))
+      ORDER BY o.created_at DESC, o.id DESC
+      LIMIT $2 OFFSET $3`,
+    [authUserId, Math.min(Math.max(limit, 1), 100), offset, past],
   );
-  return result.rows.map((row) => ({
+  const orders = result.rows.map((row) => ({
     reference: row.reference,
     createdAt: row.created_at,
     totalPaise: row.total_paise,
     status: row.status,
     paymentStatus: row.payment_status,
   }));
+  return { orders, total: result.rows[0]?.total_count ?? 0 };
 }
 
 export async function getCustomerOrder(

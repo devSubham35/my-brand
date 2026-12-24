@@ -2,7 +2,6 @@
 
 import { ArrowLeft, ArrowRight, Heart, LoaderCircle, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 import { toast } from "sonner";
 
 import { ProductCardActions } from "@/components/products/product-card-actions";
@@ -15,8 +14,7 @@ import { formatPrice } from "@/lib/format";
 import { useCartStore } from "@/stores/cart-store";
 import { useWishlistStore } from "@/stores/wishlist-store";
 
-export function WishlistDrawer() {
-  const [open, setOpen] = useState(false);
+export function WishlistDrawer({ open, setOpen }: { open: boolean; setOpen: (open: boolean) => void }) {
   const count = useWishlistProductIds().length;
 
   return (

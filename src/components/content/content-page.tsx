@@ -1,3 +1,5 @@
+import { Asterisk } from "lucide-react";
+import Image from "next/image";
 import type { ReactNode } from "react";
 
 type ContentSection = {
@@ -17,29 +19,34 @@ export function ContentPage({
   eyebrow,
   title,
   intro,
+  illustration,
   sections,
 }: {
   eyebrow: string;
   title: string;
   intro: ReactNode;
+  illustration?: string;
   sections: ContentSection[];
 }) {
   return (
-    <article className="bg-background px-5 py-10 text-foreground sm:px-8 sm:py-14 lg:px-12">
-      <div className="mx-auto max-w-4xl">
-        <p className="text-xs font-black uppercase tracking-[0.22em] text-primary/55">{eyebrow}</p>
-        <h1 className="mt-4 font-display text-5xl uppercase leading-[0.9] tracking-[-0.06em] text-primary sm:text-7xl">
-          {title}
-        </h1>
-        <div className="mt-7 max-w-3xl text-base leading-8 text-foreground/70">{intro}</div>
-        <div className="mt-14 grid gap-6">
-          {sections.map((section) => (
-            <section key={section.title} className="rounded-[2rem] border border-primary/10 bg-white p-6 shadow-sm sm:p-8">
-              <h2 className="text-xl font-black tracking-[-0.03em] text-primary">{section.title}</h2>
-              <div className="mt-4 space-y-4 text-sm leading-7 text-foreground/70">{section.content}</div>
-            </section>
-          ))}
-        </div>
+    <article className="store-page snack-width editorial">
+      <header>
+        <p className="snack-eyebrow"><Asterisk />{eyebrow}</p>
+        <h1 className="snack-title">{title}</h1>
+        <div className="mt-6 max-w-lg leading-7">{intro}</div>
+        {illustration && (
+          <div className="editorial-photo">
+            <Image loading="eager" src={illustration} alt="" fill sizes="(min-width: 900px) 38vw, 90vw" className="object-cover" />
+          </div>
+        )}
+      </header>
+      <div className="editorial-body">
+        {sections.map((section) => (
+          <section key={section.title}>
+            <h2 className="text-2xl font-extrabold tracking-tight">{section.title}</h2>
+            <div className="mt-3 space-y-4 leading-7 text-muted-foreground">{section.content}</div>
+          </section>
+        ))}
       </div>
     </article>
   );

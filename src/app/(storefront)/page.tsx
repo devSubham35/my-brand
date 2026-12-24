@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
+
 import { BrandSections } from "@/components/sections/brand-sections";
 import { FlavoursSection } from "@/components/sections/flavours-section";
-import { PhaseOnePreview } from "@/components/sections/phase-one-preview";
+import { HomeMotion } from "@/components/sections/home-motion";
+import { SnackHero } from "@/components/sections/snack-hero";
 import { TestimonialsSection } from "@/components/sections/testimonials-section";
 import { getFeaturedProducts } from "@/data/products";
 
@@ -12,13 +15,12 @@ export default async function Home() {
   const featuredProducts = await getFeaturedProducts();
 
   return (
-    <>
-      <PhaseOnePreview />
+    <HomeMotion>
+      <SnackHero products={featuredProducts} />
       <FlavoursSection products={featuredProducts} />
       <BrandSections />
       <TestimonialsSection />
-    </>
+    </HomeMotion>
   );
 }
-import type { Metadata } from "next";
 

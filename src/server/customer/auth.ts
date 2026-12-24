@@ -47,5 +47,5 @@ export async function requireCustomerPage(returnTo: string): Promise<CustomerIde
   const customer = await getCustomerIdentity();
   if (customer) return customer;
   const destination = safeCustomerRedirect(returnTo);
-  redirect(`/login?next=${encodeURIComponent(destination)}`);
+  redirect(`/?auth=login&next=${encodeURIComponent(destination)}`);
 }

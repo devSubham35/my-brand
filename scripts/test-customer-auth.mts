@@ -116,7 +116,8 @@ async function run() {
   const guestCheckout = await fetch(`${baseUrl}/checkout`, { redirect: "manual" });
   assert.equal(guestCheckout.status, 307);
   const loginLocation = new URL(guestCheckout.headers.get("location") ?? "", baseUrl);
-  assert.equal(loginLocation.pathname, "/login");
+  assert.equal(loginLocation.pathname, "/");
+  assert.equal(loginLocation.searchParams.get("auth"), "login");
   assert.equal(loginLocation.searchParams.get("next"), "/checkout");
   results.push("guest checkout redirect: PASS");
 

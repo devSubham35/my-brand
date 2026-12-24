@@ -27,7 +27,6 @@ import {
   type SignupInput,
 } from "@/lib/auth/customer-contract";
 import { authClient } from "@/lib/auth/client";
-import { safeCustomerRedirect } from "@/lib/auth/safe-redirect";
 
 const inputClassName = "mt-2 h-12 w-full rounded-xl border border-primary/15 bg-white px-4 pr-12 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-accent/40";
 
@@ -69,8 +68,15 @@ function FormMessage({ message, success = false }: { message: string; success?: 
   return null;
 }
 
-export function LoginForm({ next, oauthError }: { next?: string; oauthError?: string }) {
-  const router = useRouter();
+type AuthFormProps = {
+  next?: string;
+  onAuthenticated: () => void;
+};
+
+export function LoginForm({ next, oauthError, onAuthenticated, onForgot }: AuthFormProps & {
+  oauthError?: string;
+  onForgot: () => void;
+}) {
   const [message, setMessage] = useState(
     oauthError === "account_not_linked"
       ? "This Google email already has an account. Sign in with your password first."
@@ -79,7 +85,6 @@ export function LoginForm({ next, oauthError }: { next?: string; oauthError?: st
         : "",
   );
   const [socialPending, setSocialPending] = useState(false);
-  const destination = safeCustomerRedirect(next);
   const { register, handleSubmit, formState: { errors, isSubmitting }, setError } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
@@ -95,19 +100,18 @@ export function LoginForm({ next, oauthError }: { next?: string; oauthError?: st
       return;
     }
     toast.success("Welcome back.");
-    router.replace(destination);
-    router.refresh();
+    onAuthenticated();
   });
   async function signInWithGoogle() {
     setSocialPending(true);
     setMessage("");
     try {
-      const errorCallbackURL = new URL("/login", window.location.origin);
-      errorCallbackURL.searchParams.set("next", destination);
+      const errorCallbackURL = new URL("/?auth=login", window.location.origin);
+      if (next) errorCallbackURL.searchParams.set("next", next);
       errorCallbackURL.searchParams.set("oauthError", "google_sign_in_failed");
       const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: new URL(destination, window.location.origin).toString(),
+        callbackURL: window.location.origin + (next ?? window.location.pathname),
         errorCallbackURL: errorCallbackURL.toString(),
       });
       if (result.error) setMessage("Google sign-in could not be completed.");
@@ -128,20 +132,19 @@ export function LoginForm({ next, oauthError }: { next?: string; oauthError?: st
         <FormControls disabled={isSubmitting || socialPending}>
         <label className="block text-sm font-bold text-primary">Email<Input type="email" autoComplete="email" placeholder="you@example.com" className={inputClassName} {...register("email")} />{errors.email && <span className="mt-1.5 block text-xs font-bold text-red-700">{errors.email.message}</span>}</label>
         <PasswordInput label="Password" autoComplete="current-password" placeholder="Enter your password" error={errors.password?.message} registration={register("password")} />
-        <div className="text-right"><a href={`/forgot-password?next=${encodeURIComponent(destination)}`} className="text-xs font-bold text-primary hover:underline">Forgot password?</a></div>
+        <div className="text-right">
+          <button type="button" className="cursor-pointer text-sm font-bold text-primary hover:underline" onClick={onForgot}>Forgot password?</button>
+        </div>
         <FormMessage message={message} />
         <Button type="submit" variant="lime" size="lg" className="w-full" disabled={isSubmitting || socialPending}>{isSubmitting ? <><LoaderCircle className="size-4 animate-spin" />Signing in…</> : "Sign in"}</Button>
         </FormControls>
       </form>
-      <p className="text-xs leading-5 text-muted-foreground">Google uses Neon&apos;s shared development credentials on this branch. Owner-controlled Google credentials are required before commercial launch.</p>
     </div>
   );
 }
 
-export function SignupForm({ next }: { next?: string }) {
-  const router = useRouter();
+export function SignupForm({ onAuthenticated }: AuthFormProps) {
   const [message, setMessage] = useState("");
-  const destination = safeCustomerRedirect(next);
   const { register, handleSubmit, formState: { errors, isSubmitting }, setError } = useForm<SignupInput>({
     resolver: zodResolver(signupSchema),
     defaultValues: { name: "", email: "", password: "", passwordConfirmation: "" },
@@ -157,8 +160,7 @@ export function SignupForm({ next }: { next?: string }) {
       return;
     }
     toast.success("Account created successfully.");
-    router.replace(destination);
-    router.refresh();
+    onAuthenticated();
   });
   return (
     <form noValidate onSubmit={submit} className="space-y-5">
@@ -196,7 +198,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
     setMessage(result.ok ? "" : (result.message ?? ""));
     if (result.ok) {
       toast.success(result.message ?? "Password updated successfully.");
-      router.replace("/login");
+      router.replace("/?auth=login");
     }
   });
   return <form noValidate onSubmit={submit} className="space-y-5"><FormControls disabled={isSubmitting}><input type="hidden" {...register("token")} /><PasswordInput label="New password" autoComplete="new-password" placeholder="Enter a new password" error={errors.password?.message} registration={register("password")} /><PasswordInput label="Confirm new password" autoComplete="new-password" placeholder="Re-enter your new password" error={errors.passwordConfirmation?.message} registration={register("passwordConfirmation")} /><p className="text-xs leading-5 text-muted-foreground">Use 12+ characters with uppercase, lowercase, a number and a symbol.</p><FormMessage message={message} /><Button type="submit" variant="lime" size="lg" className="w-full" disabled={isSubmitting || !token}>{isSubmitting ? <><LoaderCircle className="size-4 animate-spin" />Updating…</> : "Update password"}</Button></FormControls></form>;
