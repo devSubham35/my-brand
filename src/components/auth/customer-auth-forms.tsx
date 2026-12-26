@@ -3,9 +3,9 @@
 import { GoogleIcon } from "@/components/common/google-icon";
 import { FormButton, InputForm } from "@/components/ui/input-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { CircleAlert, Eye, EyeOff, LoaderCircle, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import {
@@ -61,9 +61,11 @@ function PasswordInput({
 
 function FormMessage({ message, success = false }: { message: string; success?: boolean }) {
   if (!message) return null;
+  if (success) return <p role="status" className="text-sm font-bold text-primary">{message}</p>;
   return (
-    <p role={success ? "status" : "alert"} className={success ? "text-sm font-bold text-primary" : "text-sm font-bold text-red-700"}>
-      {message}
+    <p role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm font-semibold leading-5 text-red-800">
+      <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-red-600" />
+      <span className="min-w-0 wrap-anywhere">{message}</span>
     </p>
   );
 }
@@ -73,10 +75,13 @@ type AuthFormProps = {
   onAuthenticated: () => void;
 };
 
-export function LoginForm({ next, oauthError, onAuthenticated, onForgot }: AuthFormProps & {
+export function LoginForm({ next, oauthError, onAuthenticated, onForgot, onSignup }: AuthFormProps & {
   oauthError?: string;
   onForgot: () => void;
+  onSignup: () => void;
 }) {
+  const banner = useRef<HTMLDivElement>(null);
+  const [title, setTitle] = useState<string>();
   const [message, setMessage] = useState(
     oauthError === "account_not_linked"
       ? "This Google email already has an account. Sign in with your password first."
@@ -85,6 +90,9 @@ export function LoginForm({ next, oauthError, onAuthenticated, onForgot }: AuthF
         : "",
   );
   const [socialPending, setSocialPending] = useState(false);
+  useEffect(() => {
+    if (message) banner.current?.scrollIntoView({ block: "nearest" });
+  }, [message]);
   const { register, handleSubmit, formState: { errors, isSubmitting }, setError } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
@@ -93,6 +101,7 @@ export function LoginForm({ next, oauthError, onAuthenticated, onForgot }: AuthF
     setMessage("");
     const result = await loginCustomer(values);
     if (!result.ok) {
+      setTitle(result.title);
       setMessage(result.message);
       for (const [field, messages] of Object.entries(result.fields ?? {})) {
         if ((field === "email" || field === "password") && messages[0]) setError(field, { message: messages[0] });
@@ -103,6 +112,7 @@ export function LoginForm({ next, oauthError, onAuthenticated, onForgot }: AuthF
   });
   async function signInWithGoogle() {
     setSocialPending(true);
+    setTitle(undefined);
     setMessage("");
     try {
       const errorCallbackURL = new URL("/?auth=login", window.location.origin);
@@ -121,6 +131,7 @@ export function LoginForm({ next, oauthError, onAuthenticated, onForgot }: AuthF
     }
   }
   return (
+    <>
     <div className="space-y-5">
       <Button type="button" variant="outline" size="lg" className="w-full" onClick={signInWithGoogle} disabled={socialPending || isSubmitting}>
         {socialPending ? <LoaderCircle className="size-5 animate-spin" /> : (
@@ -136,11 +147,29 @@ export function LoginForm({ next, oauthError, onAuthenticated, onForgot }: AuthF
         <div className="text-right">
           <button type="button" className="cursor-pointer text-sm font-bold text-primary hover:underline" onClick={onForgot}>Forgot password?</button>
         </div>
-        <FormMessage message={message} />
         <FormButton type="submit" variant="lime" size="lg" className="w-full" disabled={isSubmitting || socialPending}>{isSubmitting ? <><LoaderCircle className="size-4 animate-spin" />Signing in…</> : "Sign in"}</FormButton>
         </FormControls>
       </InputForm>
     </div>
+    <div className="auth-switch">
+      New here? <button type="button" onClick={onSignup}>Create an account</button>
+    </div>
+    {message && (
+      <div ref={banner} className="mt-auto pt-6">
+        <div className="flex items-center gap-3 rounded-xl border border-[#f4bca8] bg-[#ffede4] py-3 pl-3.5 pr-2 text-[#752a18]">
+          <CircleAlert aria-hidden="true" className="size-6 shrink-0 fill-[#ba4221] text-white" />
+          <div role="alert" className="min-w-0 flex-1 wrap-anywhere">
+            <p className="text-sm font-extrabold">{title ?? "Couldn’t sign in"}</p>
+            <p className="mt-0.5 text-[13px] leading-5">{message}</p>
+          </div>
+          <button type="button" aria-label="Dismiss sign-in error" onClick={() => setMessage("")}
+            className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-black/5">
+            <X className="size-4" />
+          </button>
+        </div>
+      </div>
+    )}
+    </>
   );
 }
 
@@ -167,9 +196,8 @@ export function SignupForm({ onAuthenticated }: AuthFormProps) {
       <FormControls disabled={isSubmitting}>
       <label className="block text-sm font-bold text-primary">Full name<Input required autoComplete="name" placeholder="Enter your full name" className={inputClassName} {...register("name")} />{errors.name && <span className="mt-1.5 block text-xs font-bold text-red-700">{errors.name.message}</span>}</label>
       <label className="block text-sm font-bold text-primary">Email<Input required type="email" autoComplete="email" placeholder="you@example.com" className={inputClassName} {...register("email")} />{errors.email && <span className="mt-1.5 block text-xs font-bold text-red-700">{errors.email.message}</span>}</label>
-      <PasswordInput label="Password" autoComplete="new-password" placeholder="Create a strong password" error={errors.password?.message} registration={register("password")} />
+      <PasswordInput label="Password" autoComplete="new-password" placeholder="Create a password" error={errors.password?.message} registration={register("password")} />
       <PasswordInput label="Confirm password" autoComplete="new-password" placeholder="Re-enter your password" error={errors.passwordConfirmation?.message} registration={register("passwordConfirmation")} />
-      <p className="text-xs leading-5 text-muted-foreground">Use 12+ characters with uppercase, lowercase, a number and a symbol.</p>
       <FormMessage message={message} />
       <FormButton type="submit" variant="lime" size="lg" className="w-full" disabled={isSubmitting}>{isSubmitting ? <><LoaderCircle className="size-4 animate-spin" />Creating account…</> : "Create account"}</FormButton>
       </FormControls>
@@ -200,5 +228,5 @@ export function ResetPasswordForm({ token }: { token: string }) {
       router.replace("/?auth=login");
     }
   });
-  return <InputForm noValidate onSubmit={submit} className="space-y-5"><FormControls disabled={isSubmitting}><input type="hidden" {...register("token")} /><PasswordInput label="New password" autoComplete="new-password" placeholder="Enter a new password" error={errors.password?.message} registration={register("password")} /><PasswordInput label="Confirm new password" autoComplete="new-password" placeholder="Re-enter your new password" error={errors.passwordConfirmation?.message} registration={register("passwordConfirmation")} /><p className="text-xs leading-5 text-muted-foreground">Use 12+ characters with uppercase, lowercase, a number and a symbol.</p><FormMessage message={message} /><FormButton type="submit" variant="lime" size="lg" className="w-full" disabled={isSubmitting || !token}>{isSubmitting ? <><LoaderCircle className="size-4 animate-spin" />Updating…</> : "Update password"}</FormButton></FormControls></InputForm>;
+  return <InputForm noValidate onSubmit={submit} className="space-y-5"><FormControls disabled={isSubmitting}><input type="hidden" {...register("token")} /><PasswordInput label="New password" autoComplete="new-password" placeholder="Enter a new password" error={errors.password?.message} registration={register("password")} /><PasswordInput label="Confirm new password" autoComplete="new-password" placeholder="Re-enter your new password" error={errors.passwordConfirmation?.message} registration={register("passwordConfirmation")} /><FormMessage message={message} /><FormButton type="submit" variant="lime" size="lg" className="w-full" disabled={isSubmitting || !token}>{isSubmitting ? <><LoaderCircle className="size-4 animate-spin" />Updating…</> : "Update password"}</FormButton></FormControls></InputForm>;
 }

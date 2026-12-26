@@ -8,19 +8,13 @@ import { PRODUCTS_CACHE_TAG } from "@/data/cache-tags";
 import { maximumProductImages } from "@/lib/product-images";
 import { productFiles } from "@/lib/storage";
 import { AdminAuthorizationError, requireAdmin } from "@/server/admin/auth";
-import { detectImageContentType, isSameOriginRequest } from "@/server/admin/request-security";
-import { enforceAdminMutationRateLimit } from "@/server/admin/service";
+import { optimizeProductImage } from "@/server/admin/optimize-product-image";
+import { isSameOriginRequest } from "@/server/admin/request-security";
+import { AdminServiceError, enforceAdminMutationRateLimit } from "@/server/admin/service";
 
 export const runtime = "nodejs";
 
 const parametersSchema = z.object({ id: z.uuid() });
-const allowedTypes = new Map([
-  ["image/jpeg", "jpg"],
-  ["image/png", "png"],
-  ["image/webp", "webp"],
-]);
-const maximumBytes = 5 * 1024 * 1024;
-
 class ProductImageLimitError extends Error {}
 
 export async function PUT(request: Request, context: RouteContext<"/api/admin/products/[id]/images">) {
@@ -44,27 +38,13 @@ export async function POST(
     if (!(file instanceof File)) {
       return Response.json({ code: "file_required", message: "Select an image." }, { status: 400 });
     }
-    if (!allowedTypes.has(file.type) || file.size <= 0 || file.size > maximumBytes) {
-      return Response.json(
-        { code: "invalid_image", message: "Use a JPEG, PNG or WebP image up to 5 MB." },
-        { status: 400 },
-      );
-    }
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const detectedType = detectImageContentType(bytes);
-    const extension = detectedType ? allowedTypes.get(detectedType) : undefined;
-    if (!detectedType || detectedType !== file.type || !extension) {
-      return Response.json(
-        { code: "invalid_image_content", message: "The selected file is not a valid JPEG, PNG or WebP image." },
-        { status: 400 },
-      );
-    }
+    const bytes = await optimizeProductImage(file);
     const product = await pool.query<{ name: string }>("SELECT name FROM products WHERE id=$1", [parameters.id]);
     if (!product.rows[0]) return Response.json({ code: "product_not_found" }, { status: 404 });
 
     const imageId = randomUUID();
-    objectKey = `products/${parameters.id}/${imageId}.${extension}`;
-    await productFiles.upload(objectKey, bytes, { contentType: detectedType });
+    objectKey = `products/${parameters.id}/${imageId}.webp`;
+    await productFiles.upload(objectKey, bytes, { contentType: "image/webp" });
     const primary = body.get("primary") === "true";
     const client = await pool.connect();
     try {
@@ -104,6 +84,9 @@ export async function POST(
     if (objectKey) await productFiles.delete(objectKey).catch(() => undefined);
     if (error instanceof AdminAuthorizationError) {
       return Response.json({ code: "unauthorized" }, { status: error.status });
+    }
+    if (error instanceof AdminServiceError) {
+      return Response.json({ code: error.code, message: error.message }, { status: error.status });
     }
     if (error instanceof ProductImageLimitError) {
       return Response.json(

@@ -33,7 +33,8 @@ export default async function ProductsPage() {
           width={1659}
           height={948}
           sizes="(max-width: 760px) 100vw, (max-width: 1440px) 54vw, 744px"
-          loading="eager"
+          preload
+          fetchPriority="high"
         />
       </section>
 
@@ -50,7 +51,7 @@ export default async function ProductsPage() {
                 className="snack-product"
                 key={product.id}
                 product={product}
-                priority={index < 4}
+                priority={index === 0}
               />
             ))}
           </div>

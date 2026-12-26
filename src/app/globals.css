@@ -1,6 +1,23 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+@keyframes product-shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+
+img[data-product-loading] {
+  background-color: rgb(151 106 63 / 8%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  img[data-product-loading] {
+    background-image: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 48%) 50%, transparent 62%);
+    background-size: 200% 100%;
+    animation: product-shimmer 1.5s linear infinite;
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

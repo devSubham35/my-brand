@@ -119,7 +119,10 @@
   align-self: center;
 }
 .auth-form h1 { font-size: clamp(3rem, 4.8vw, 4.75rem); }
-.auth-form button.w-full { height: 3.125rem; }
+:is(.auth-form, .account-panel) :is(input, button.w-full) {
+  height: 3rem;
+  border-radius: 10px;
+}
 .store-page :is(input, textarea) { font-size: 1rem; border-color: #26191445; }
 .store-page :is(input, textarea):focus { border-color: var(--brand-ink); }
 
@@ -269,6 +272,12 @@
   background: var(--brand-paper);
   box-shadow: -20px 0 65px #3520192b;
 }
+.account-panel:has(> .login-screen) {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.login-screen { display: flex; flex: 1 0 auto; flex-direction: column; }
 .account-panel[data-state="open"] { animation: none; }
 .account-panel[data-state="closed"] { animation: close-account .22s ease-in forwards; }
 /* Keep the exit animation running if the session changes during dismissal. */
@@ -285,7 +294,7 @@
 .account-panel em { font-style: normal; color: var(--brand-rust); }
 .account-panel fieldset { display: grid; gap: 1rem; min-width: 0; }
 .account-panel input { font-size: 1rem; }
-.account-panel button.w-full { border-radius: 3rem; height: 3.2rem; font-weight: 800; }
+.account-panel button.w-full { font-weight: 800; }
 .account-panel button[type="submit"]:hover { background: var(--primary); color: white; }
 .auth-switch { text-align: center; font-size: .9rem; margin-top: 1.5rem; }
 .auth-switch button { font-weight: 800; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
@@ -314,7 +323,7 @@
   .account-panel { max-width: none; }
   [data-store-header] > div { gap: 0; width: 94%; }
   [data-store-header] > div > div { gap: 0; }
-  [data-store-header] > div > a img { max-width: calc(94vw - 11rem); height: auto; width: 8.25rem; }
+  [data-store-header] > div > a img { max-width: calc(94vw - 11rem); height: auto; width: 5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .account-panel[data-state="closed"] { animation: none; }

@@ -1,34 +1,20 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
 import type { PoolClient } from "pg";
-import sharp from "sharp";
 import { z } from "zod";
 
 import { PRODUCTS_CACHE_TAG } from "@/data/cache-tags";
 import { pool } from "@/db";
-import { imageFileError, maximumImageBytes, maximumProductImages } from "@/lib/product-images";
+import { maximumImageBytes, maximumProductImages } from "@/lib/product-images";
 import { productFiles } from "@/lib/storage";
 import { AdminAuthorizationError, requireAdmin } from "./auth";
 import { parseProductFormData } from "./product-form";
-import { detectImageContentType, isSameOriginRequest } from "./request-security";
+import { optimizeProductImage } from "./optimize-product-image";
+import { isSameOriginRequest } from "./request-security";
 import { AdminServiceError, enforceAdminMutationRateLimit, saveProduct, writeAudit } from "./service";
 
 type StoredImage = { id: string; object_key: string; is_primary: boolean };
 type GalleryItem = { id: string; key?: string };
-
-async function optimize(file: File) {
-  const error = imageFileError(file);
-  if (error) throw new AdminServiceError("invalid_image", error, 400);
-  const bytes = Buffer.from(await file.arrayBuffer());
-  if (detectImageContentType(bytes) !== file.type) {
-    throw new AdminServiceError("invalid_image", "The file does not match its image format.", 400);
-  }
-  try {
-    return await sharp(bytes, { limitInputPixels: 40000000 }).rotate().webp({ quality: 88 }).toBuffer();
-  } catch {
-    throw new AdminServiceError("invalid_image", "Choose a valid image up to 40 megapixels.", 400);
-  }
-}
 
 async function cleanup(keys: string[]) {
   await Promise.all(keys.map(key => productFiles.delete(key).catch(() => {
@@ -67,7 +53,7 @@ export async function saveProductGalleryRequest(request: Request, productId?: st
       if (typeof entry === "string") {
         items.push({ id: entry });
       } else {
-        const bytes = await optimize(entry);
+        const bytes = await optimizeProductImage(entry);
         const id = randomUUID();
         const key = `products/${folder}/${id}.webp`;
         uploads.push(key);

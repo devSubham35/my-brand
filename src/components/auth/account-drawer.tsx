@@ -139,19 +139,17 @@ function AuthScreens({ initialView, next, oauthError, onAuthenticated }: {
   }, [screen]);
 
   return (
-    <div ref={content}>
+    <div ref={content} className={screen === "login" ? "login-screen" : undefined}>
       <DialogTitle tabIndex={-1} className="outline-none">{title} <em>{accent}</em></DialogTitle>
       <DialogDescription className="mb-7 mt-3 text-sm leading-6 text-primary/80">{description}</DialogDescription>
-      {screen === "login" && <LoginForm next={next} oauthError={oauthError} onAuthenticated={onAuthenticated} onForgot={() => setScreen("forgot")} />}
+      {screen === "login" && <LoginForm next={next} oauthError={oauthError} onAuthenticated={onAuthenticated} onForgot={() => setScreen("forgot")} onSignup={() => setScreen("signup")} />}
       {screen === "signup" && <SignupForm onAuthenticated={onAuthenticated} />}
       {screen === "forgot" && <ForgotPasswordForm />}
-      <div className="auth-switch">
-        {screen === "login" ? (
-          <>New here? <button onClick={() => setScreen("signup")}>Create an account</button></>
-        ) : (
-          <>{screen === "signup" && "Already a member? "}<button onClick={() => setScreen("login")}>{screen === "signup" ? "Sign in" : "Back to sign in"}</button></>
-        )}
-      </div>
+      {screen !== "login" && (
+        <div className="auth-switch">
+          {screen === "signup" && "Already a member? "}<button onClick={() => setScreen("login")}>{screen === "signup" ? "Sign in" : "Back to sign in"}</button>
+        </div>
+      )}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
+import { ProductImage } from "@/components/products/product-image";
 
 type Slide = { slug: string; src: string; name: string };
 
@@ -64,7 +65,9 @@ export function FlavourShowcase({ slides }: { slides: Slide[] }) {
         <div className="snack-float">
           {active ? (
             <Link data-pack key={active.slug} href={`/products/${active.slug}`}>
-              <Image src={active.src} alt={`Explore ${active.name}`} fill unoptimized preload={index === 0} />
+              <ProductImage src={active.src} alt={`Explore ${active.name}`} fill
+                sizes="(max-width: 760px) min(83vw, 384px), min(45vw, 640px)"
+                preload={index === 0} fetchPriority="high" />
             </Link>
           ) : (
             <Image className="snack-fallback" src="/images/bros-bowl.webp" alt="Seasoned roasted makhana" fill sizes="(max-width: 760px) 90vw, 45vw" />

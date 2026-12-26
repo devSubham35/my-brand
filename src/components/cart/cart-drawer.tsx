@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, BadgePercent, Info, Minus, Plus, ReceiptText, Sh
 import Link from "next/link";
 import { toast } from "sonner";
 
+import { BrowseFlavoursLink } from "@/components/products/browse-flavours-link";
 import { ProductImage } from "@/components/products/product-image";
 import { RemoveCartItemButton } from "@/components/cart/remove-cart-item-button";
 import { Button } from "@/components/ui/button";
@@ -178,6 +179,8 @@ function CartDrawerContents({ closeDrawer }: { closeDrawer: () => void }) {
             }} className="text-red-900 hover:bg-red-100" />
           </article>
         ))}
+
+        <BrowseFlavoursLink prompt="Craving another flavour?" label="Continue shopping" closeDrawer={closeDrawer} />
 
         <section className="rounded-2xl border border-primary/10 bg-white p-4 shadow-sm" aria-labelledby="cart-bill-details">
           <h2 id="cart-bill-details" className="flex items-center gap-2 text-sm font-black text-primary"><ReceiptText className="size-4 text-primary/55" />Bill details</h2>

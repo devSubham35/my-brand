@@ -3,6 +3,7 @@
 import { Heart } from "lucide-react";
 import { toast } from "sonner";
 
+import { showProductToast } from "@/components/products/product-toast";
 import { Button } from "@/components/ui/button";
 import { useWishlistProductIds } from "@/hooks/use-wishlist-product-ids";
 import { cn } from "@/lib/utils";
@@ -26,18 +27,7 @@ export function WishlistButton({ productId, productName, className }: WishlistBu
       return;
     }
 
-    toast.success("Saved to wishlist", {
-      id: productId,
-      description: productName,
-      icon: <Heart className="size-5 fill-current" aria-hidden="true" />,
-      classNames: {
-        toast: "!gap-3 [&&]:!border-primary [&&]:!bg-primary [&&]:!pr-14 [&&]:!shadow-lg",
-        icon: "[&&]:!m-0 [&&]:!size-10 !justify-center rounded-full bg-accent text-primary",
-        title: "[&&]:!font-extrabold [&&]:!text-primary-foreground",
-        description: "[&&]:!mt-0 [&&]:!text-[13px] [&&]:!text-primary-foreground/80 wrap-anywhere",
-        closeButton: "[&&]:!size-9 !transform-none [&&]:!text-primary-foreground/75 [&&]:hover:!bg-white/10 [&&]:focus-visible:!ring-accent [&>svg]:size-4",
-      },
-    });
+    showProductToast("wishlist", productId, productName);
   };
 
   return (

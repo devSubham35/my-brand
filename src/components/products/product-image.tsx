@@ -22,5 +22,18 @@ export function ProductImage({ src, alt, ...props }: ProductImageProps) {
     );
   }
 
-  return <Image key={src} {...props} src={src} alt={alt} onError={() => setFailedSrc(src)} />;
+  return (
+    <Image
+      key={src}
+      {...props}
+      src={src}
+      alt={alt}
+      data-product-loading=""
+      onLoad={(event) => {
+        event.currentTarget.removeAttribute("data-product-loading");
+        props.onLoad?.(event);
+      }}
+      onError={() => setFailedSrc(src)}
+    />
+  );
 }

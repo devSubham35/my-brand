@@ -5,6 +5,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 
 import { ProductCardActions } from "@/components/products/product-card-actions";
+import { BrowseFlavoursLink } from "@/components/products/browse-flavours-link";
 import { ProductImage } from "@/components/products/product-image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -160,6 +161,8 @@ function WishlistDrawerContents({ closeDrawer }: { closeDrawer: () => void }) {
             }} aria-label="Remove unavailable product"><Trash2 className="size-4" /></Button>
           </article>
         ))}
+
+        <BrowseFlavoursLink prompt="Room for one more?" label="Explore flavours" closeDrawer={closeDrawer} />
       </div>
 
       <div className="shrink-0 border-t border-primary/10 bg-card p-5 shadow-[0_-12px_35px_rgba(24,61,43,0.08)] sm:p-6">

@@ -18,7 +18,8 @@ export function ProductGallery({ images, displayUrl, productName }: { displayUrl
           src={selected.url}
           alt={selected.alt || `${productName} makhana`}
           fill
-          loading="eager"
+          preload={selected.url === (displayUrl ?? images[0].url)}
+          fetchPriority="high"
           sizes="(max-width: 1024px) 100vw, 544px"
           className="object-contain p-4"
         />

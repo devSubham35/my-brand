@@ -38,8 +38,8 @@ export function ProductCardGallery({ images, displayUrl, productName, productHre
           src={currentImage.url}
           alt={currentImage.alt || `${productName} product image`}
           fill
-          loading={priority && currentImage.url === (displayUrl ?? safeImages[0].url) ? "eager" : "lazy"}
-          sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, (max-width: 1279px) 33vw, 25vw"
+          preload={priority && currentImage.url === (displayUrl ?? safeImages[0].url)}
+          sizes="(max-width: 760px) min(90vw, 464px), (max-width: 1199px) 45vw, min(22vw, 330px)"
           className="object-contain p-3 transition-transform duration-500 ease-out group-hover:scale-[1.035] sm:p-4"
         />
       </Link>

@@ -4,6 +4,7 @@ import { Plus, ShoppingCart } from "lucide-react";
 import { useCartDrawerStore } from "@/stores/cart-drawer-store";
 import { toast } from "sonner";
 
+import { isMobileStorefront, showProductToast } from "@/components/products/product-toast";
 import { Button } from "@/components/ui/button";
 import type { CartProduct } from "@/lib/cart-contract";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,10 @@ export function AddToCartButton({ product, quantity = 1, onAdded, disabled = fal
   const handleAdd = () => {
     addItem(product, quantity);
     onAdded?.();
+    if (isMobileStorefront()) {
+      showProductToast("cart", product.id, product.name);
+      return;
+    }
     toast.dismiss();
     setCartOpen(true);
   };

@@ -34,7 +34,7 @@ export async function loginCustomer(input: LoginInput): Promise<AuthActionResult
   try {
     const { error } = await auth.signIn.email(parsed.data);
     return error
-      ? { ok: false, message: "Invalid email or password." }
+      ? { ok: false, title: "Oops, wrong combo!", message: "Check your email and password." }
       : { ok: true };
   } catch {
     return { ok: false, message: "Sign in could not be completed. Please try again." };
