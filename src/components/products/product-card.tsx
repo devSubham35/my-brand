@@ -22,7 +22,7 @@ export function ProductCard({ product, priority = false, className }: ProductCar
 
   return (
     <article className={cn("group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[1.75rem] border border-primary/10 bg-white shadow-[0_12px_34px_rgba(24,61,43,0.08)] transition duration-300 hover:-translate-y-1 hover:border-primary/20 hover:shadow-[0_18px_44px_rgba(24,61,43,0.12)]", className)}>
-      <ProductCardGallery images={galleryImages} productName={product.name} productHref={productHref} priority={priority} />
+      <ProductCardGallery key={product.imageUrl} displayUrl={product.imageUrl} images={galleryImages} productName={product.name} productHref={productHref} priority={priority} />
       {!inStock && <span className="pointer-events-none absolute right-4 top-4 rounded-full bg-primary px-3 py-1.5 text-[0.65rem] font-black uppercase tracking-[0.1em] text-background shadow-sm">Sold out</span>}
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-start justify-between gap-3">

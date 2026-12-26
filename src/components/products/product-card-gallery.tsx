@@ -10,14 +10,15 @@ import { cn } from "@/lib/utils";
 type GalleryImage = { url: string; alt: string };
 
 type ProductCardGalleryProps = {
+  displayUrl?: string;
   images: GalleryImage[];
   productName: string;
   productHref: string;
   priority?: boolean;
 };
 
-export function ProductCardGallery({ images, productName, productHref, priority = false }: ProductCardGalleryProps) {
-  const [activeIndex, setActiveIndex] = useState(0);
+export function ProductCardGallery({ images, displayUrl, productName, productHref, priority = false }: ProductCardGalleryProps) {
+  const [activeIndex, setActiveIndex] = useState(() => Math.max(0, images.findIndex(image => image.url === displayUrl)));
   const safeImages = images.length > 0
     ? images
     : [{ url: "", alt: `${productName} product image` }];
@@ -37,7 +38,7 @@ export function ProductCardGallery({ images, productName, productHref, priority 
           src={currentImage.url}
           alt={currentImage.alt || `${productName} product image`}
           fill
-          loading={priority && currentIndex === 0 ? "eager" : "lazy"}
+          loading={priority && currentImage.url === (displayUrl ?? safeImages[0].url) ? "eager" : "lazy"}
           sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, (max-width: 1279px) 33vw, 25vw"
           className="object-contain p-3 transition-transform duration-500 ease-out group-hover:scale-[1.035] sm:p-4"
         />

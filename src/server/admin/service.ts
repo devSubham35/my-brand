@@ -249,6 +249,7 @@ export async function saveProduct(
   admin: AdminIdentity,
   input: ProductInput,
   productId?: string,
+  onCreate?: (client: PoolClient, id: string) => Promise<void>,
 ): Promise<string> {
   if (input.compareAtPricePaise !== undefined && input.compareAtPricePaise < input.pricePaise) {
     throw new AdminServiceError("invalid_compare_price", "Compare-at price cannot be below the selling price.", 400);
@@ -293,6 +294,7 @@ export async function saveProduct(
       productId = inserted.rows[0]?.id;
       if (!productId) throw new Error("Product insert did not return an ID.");
       await writeAudit(client, admin.id, { action: "product.created", entityType: "product", entityId: productId, after: input });
+      await onCreate?.(client, productId);
       if (input.stockQuantity > 0) {
         await client.query(
           `INSERT INTO inventory_movements

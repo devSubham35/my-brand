@@ -27,7 +27,7 @@ const productGalleryImages = sql<Array<{ url: string; alt: string }>>`coalesce(
         'url', '/api/product-images/' || ${productImages.id}::text,
         'alt', ${productImages.altText}
       )
-      order by ${productImages.isPrimary} desc, ${productImages.position} asc, ${productImages.id} asc
+      order by ${productImages.position} asc, ${productImages.id} asc
     )
     from ${productImages}
     where ${productImages.productId} = ${products}.${products.id}
@@ -115,16 +115,10 @@ export const getProductBySlug = cache(
       .limit(1);
 
     if (!product) return null;
-    const images = await db
-      .select({ id: productImages.id, alt: productImages.altText })
-      .from(productImages)
-      .where(eq(productImages.productId, product.id))
-      .orderBy(desc(productImages.isPrimary), asc(productImages.position), asc(productImages.id));
-
     return {
       ...product,
-      galleryImages: images.length
-        ? images.map((image) => ({ url: `/api/product-images/${image.id}`, alt: image.alt }))
+      galleryImages: product.galleryImages.length
+        ? product.galleryImages
         : [{ url: product.imageUrl, alt: `${product.name} makhana pack` }],
     };
   },

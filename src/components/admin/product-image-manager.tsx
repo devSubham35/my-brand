@@ -1,247 +1,219 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
-import { ImagePlus, Images, LoaderCircle, Trash2, X } from "lucide-react";
+import { GripVertical, ImagePlus, LoaderCircle, Star, X } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { ConfirmationDialog } from "@/components/common/confirmation-dialog";
-import { QueryProvider } from "@/components/providers/query-provider";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { maximumProductImages } from "@/lib/product-images";
+import { imageFileError, maximumProductImages, productImageTypes } from "@/lib/product-images";
 import { cn } from "@/lib/utils";
 
 type ManagedImage = { id: string; alt_text: string; is_primary: boolean };
-type SelectedImage = { file: File; previewUrl: string };
+type Item = { id: string; src: string; alt: string; file?: File };
 
-export function ProductImageManager({ productId, images }: { productId: string; images: ManagedImage[] }) {
-  return <QueryProvider><ProductImageManagerContent productId={productId} images={images} /></QueryProvider>;
+export function useProductImages(images: ManagedImage[] = []) {
+  const [original] = useState(images);
+  const originalPrimary = original.find(image => image.is_primary)?.id;
+  const [primary, setPrimary] = useState(originalPrimary ?? original[0]?.id);
+  const [items, setItems] = useState<Item[]>(() => original.map(image => ({
+    id: image.id, src: `/api/admin/product-images/${image.id}?variant=gallery`, alt: image.alt_text,
+  })));
+  const previews = useRef(new Set<string>());
+  useEffect(() => {
+    const urls = previews.current;
+    return () => urls.forEach(url => URL.revokeObjectURL(url));
+  }, []);
+
+  function add(files: File[]) {
+    if (!files.length) return;
+    if (items.length + files.length > maximumProductImages) {
+      toast.error(`Choose up to ${maximumProductImages} images per product.`);
+      return;
+    }
+    for (const file of files) {
+      const error = imageFileError(file);
+      if (error) { toast.error(error); return; }
+    }
+    const added = files.map(file => {
+      const src = URL.createObjectURL(file);
+      previews.current.add(src);
+      return { id: crypto.randomUUID(), file, src, alt: file.name };
+    });
+    if (!items.length) setPrimary(added[0].id);
+    setItems([...items, ...added]);
+  }
+
+  function remove(item: Item) {
+    const next = items.filter(image => image !== item);
+    if (item.file) {
+      URL.revokeObjectURL(item.src);
+      previews.current.delete(item.src);
+    }
+    if (item.id === primary) setPrimary(next[0]?.id);
+    setItems(next);
+  }
+
+  function move(from: number, to: number) {
+    if (from === to || !items[to]) return;
+    const next = [...items];
+    next.splice(to, 0, ...next.splice(from, 1));
+    setItems(next);
+  }
+
+  function appendTo(body: FormData) {
+    original.forEach(image => body.append("original", image.id));
+    body.set("originalPrimary", originalPrimary ?? "");
+    items.forEach(item => body.append("images", item.file ?? item.id));
+    body.set("primaryIndex", String(items.findIndex(item => item.id === primary)));
+  }
+
+  const dirty = items.length !== original.length || primary !== originalPrimary ||
+    items.some((item, index) => item.id !== original[index]?.id);
+  return { items, primary, setPrimary, add, remove, move, appendTo, dirty, originalPrimary };
 }
 
-function ProductImageManagerContent({ productId, images }: { productId: string; images: ManagedImage[] }) {
+export function ImagePicker({ gallery, disabled }: { gallery: ReturnType<typeof useProductImages>; disabled: boolean }) {
+  const { items, primary, add, move, remove, setPrimary } = gallery;
+  const input = useRef<HTMLInputElement>(null);
+  const [drag, setDrag] = useState<{ from: number; to: number }>();
+  const [over, setOver] = useState(false);
+  const full = items.length >= maximumProductImages;
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <h2 className="font-black text-primary">Product images</h2>
+        <span className="text-xs font-medium text-muted-foreground">{items.length} / {maximumProductImages}</span>
+      </div>
+      <input hidden ref={input} aria-label="Choose product images" type="file" multiple
+        accept={productImageTypes.join(",")} disabled={disabled || full}
+        onChange={event => { add(Array.from(event.target.files ?? [])); event.target.value = ""; }} />
+      {!full && (
+        <button type="button" disabled={disabled} onClick={() => input.current?.click()}
+          onDragOver={event => { event.preventDefault(); setOver(true); }}
+          onDragLeave={() => setOver(false)}
+          onDrop={event => {
+            event.preventDefault();
+            setOver(false);
+            if (!disabled) add(Array.from(event.dataTransfer.files));
+          }}
+          className={cn("flex w-full flex-col items-center gap-1.5 rounded-lg border border-dashed px-2 py-4 text-sm font-semibold transition-colors hover:border-orange-400 hover:bg-orange-50",
+            over ? "border-orange-500 bg-orange-50" : "border-primary/25 bg-primary/[0.02]")}>
+          <ImagePlus className="size-5 text-muted-foreground" />
+          Drop images here or browse
+          <span className="text-xs font-normal text-muted-foreground">JPEG, PNG or WebP up to 5 MB each</span>
+        </button>
+      )}
+      {items.length > 0 && (
+        <>
+          <p className="text-xs leading-5 text-muted-foreground">Drag to reorder. Star the image to display first.</p>
+          <ol className="space-y-2">
+            {items.map((item, index) => {
+              const selected = primary === item.id;
+              const removeButton = (
+                <button type="button" disabled={disabled || (!!gallery.originalPrimary && items.length === 1)}
+                  onClick={item.file ? () => remove(item) : undefined}
+                  aria-label={`Remove image ${index + 1}`}
+                  className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-red-50 hover:text-red-700 disabled:opacity-30">
+                  <X className="size-4" />
+                </button>
+              );
+              return (
+                <li key={item.id} data-image-index={index}
+                  className={cn("flex items-center gap-1 rounded-lg border p-1.5",
+                    drag?.to === index ? "border-orange-500 bg-orange-50" : "border-primary/10",
+                    drag?.from === index && "opacity-60")}>
+                  <button type="button" disabled={disabled || items.length < 2}
+                    aria-label={`Move image ${index + 1}. Use up or down arrow keys.`}
+                    className="flex touch-none select-none items-center gap-2 rounded-md text-muted-foreground enabled:cursor-grab active:cursor-grabbing"
+                    onKeyDown={event => {
+                      if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+                      event.preventDefault();
+                      move(index, index + (event.key === "ArrowUp" ? -1 : 1));
+                    }}
+                    onPointerDown={event => {
+                      if (!event.isPrimary || event.button !== 0) return;
+                      event.currentTarget.setPointerCapture(event.pointerId);
+                      setDrag({ from: index, to: index });
+                    }}
+                    onPointerMove={event => {
+                      if (!drag || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+                      const row = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-image-index]");
+                      if (row) {
+                        const to = Number(row.dataset.imageIndex);
+                        if (to !== drag.to) setDrag({ from: index, to });
+                        row.scrollIntoView({ block: "nearest" });
+                      }
+                    }}
+                    onPointerUp={event => {
+                      if (drag && event.currentTarget.hasPointerCapture(event.pointerId)) move(drag.from, drag.to);
+                      setDrag(undefined);
+                    }}
+                    onPointerCancel={() => setDrag(undefined)}
+                    onLostPointerCapture={() => setDrag(undefined)}>
+                    <GripVertical className="size-4" />
+                    <Image src={item.src} alt={item.alt} unoptimized draggable={false} width={52} height={52}
+                      className="size-13 rounded-md bg-primary/5 object-contain" />
+                  </button>
+                  <button type="button" disabled={disabled} aria-pressed={selected} aria-label={`Display image ${index + 1}`}
+                    onClick={() => setPrimary(item.id)}
+                    className={cn("ml-auto inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-xs font-semibold",
+                      selected ? "bg-orange-100 text-orange-900" : "text-muted-foreground hover:bg-orange-50")}>
+                    <Star className={cn("size-3.5", selected && "fill-orange-500 text-orange-600")} />
+                    {selected ? "Display" : "Set display"}
+                  </button>
+                  {item.file ? removeButton : (
+                    <ConfirmationDialog trigger={removeButton} title="Remove this image?"
+                      description="The image will be deleted when you save the gallery."
+                      confirmLabel="Remove" destructive onConfirm={() => remove(item)} />
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </>
+      )}
+    </div>
+  );
+}
+
+type ManagerProps = { productId: string; images: ManagedImage[] };
+
+export function ProductImageManager(props: ManagerProps) {
+  const version = props.images.map(image => image.id + image.is_primary).join(",");
+  return <EditGallery key={props.productId + version} {...props} />;
+}
+
+function EditGallery({ productId, images }: ManagerProps) {
+  const gallery = useProductImages(images);
+  const [pending, startTransition] = useTransition();
   const router = useRouter();
-  const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
-  const selectedImagesRef = useRef<SelectedImage[]>([]);
-  const [fileError, setFileError] = useState<string>();
-  const [isDragging, setIsDragging] = useState(false);
-  const remainingSlots = Math.max(0, maximumProductImages - images.length);
-  const availableSlots = Math.max(0, remainingSlots - selectedImages.length);
-
-  useEffect(() => () => {
-    selectedImagesRef.current.forEach((image) => URL.revokeObjectURL(image.previewUrl));
-  }, []);
-  const uploadMutation = useMutation({
-    mutationFn: async ({ files, primary }: { files: File[]; primary: boolean }) => {
-      for (const [index, file] of files.entries()) {
-        const body = new FormData();
-        body.set("file", file);
-        if (primary && index === 0) body.set("primary", "true");
-        const response = await fetch(`/api/admin/products/${productId}/images`, { method: "POST", body });
-        const payload: unknown = await response.json();
-        const result = payload as { message?: unknown };
-        if (!response.ok) throw new Error(typeof result.message === "string" ? result.message : "Upload failed.");
+  function save() {
+    const body = new FormData();
+    gallery.appendTo(body);
+    startTransition(async () => {
+      try {
+        const response = await fetch(`/api/admin/products/${productId}/images`, { method: "PUT", body });
+        if (!response.ok) {
+          toast.error((await response.json()).message ?? "Could not save images.");
+          return;
+        }
+        toast.success("Product images saved.");
+        startTransition(() => router.refresh());
+      } catch {
+        toast.error("Could not save images. Please try again.");
       }
-    },
-  });
-  const deleteMutation = useMutation({
-    mutationFn: async (imageId: string) => {
-      const response = await fetch(`/api/admin/product-images/${imageId}`, { method: "DELETE" });
-      if (!response.ok) throw new Error("Image could not be deleted.");
-    },
-  });
-  const pendingAction = uploadMutation.isPending ? "upload" : deleteMutation.isPending ? deleteMutation.variables : null;
-  const imageSelectionDisabled = remainingSlots === 0 || pendingAction !== null;
-
-  function replaceSelectedImages(files: File[]) {
-    selectedImagesRef.current.forEach((image) => URL.revokeObjectURL(image.previewUrl));
-    const next = files.map((file) => ({ file, previewUrl: URL.createObjectURL(file) }));
-    selectedImagesRef.current = next;
-    setSelectedImages(next);
-  }
-
-  function clearSelectedImages() {
-    replaceSelectedImages([]);
-  }
-
-  function removeSelectedImage(previewUrl: string) {
-    if (pendingAction !== null) return;
-    setSelectedImages((current) => {
-      const removed = current.find((image) => image.previewUrl === previewUrl);
-      if (removed) URL.revokeObjectURL(removed.previewUrl);
-      const next = current.filter((image) => image.previewUrl !== previewUrl);
-      selectedImagesRef.current = next;
-      return next;
     });
   }
-
-  function selectFiles(files: File[]) {
-    setFileError(undefined);
-    if (files.length === 0) return;
-    if (remainingSlots === 0) {
-      clearSelectedImages();
-      setFileError(`A product can have a maximum of ${maximumProductImages} images.`);
-      return;
-    }
-    if (files.length > remainingSlots) {
-      clearSelectedImages();
-      setFileError(`You can add ${remainingSlots} more ${remainingSlots === 1 ? "image" : "images"}.`);
-      return;
-    }
-    if (files.some((file) => !["image/jpeg", "image/png", "image/webp"].includes(file.type))) {
-      clearSelectedImages();
-      setFileError("Choose JPEG, PNG or WebP images.");
-      return;
-    }
-    if (files.some((file) => file.size <= 0 || file.size > 5 * 1024 * 1024)) {
-      clearSelectedImages();
-      setFileError("Each image must be 5 MB or smaller.");
-      return;
-    }
-    replaceSelectedImages(files);
-  }
-
-  function chooseFiles(event: ChangeEvent<HTMLInputElement>) {
-    selectFiles(Array.from(event.currentTarget.files ?? []));
-    event.currentTarget.value = "";
-  }
-
-  function dropFiles(event: DragEvent<HTMLLabelElement>) {
-    event.preventDefault();
-    setIsDragging(false);
-    if (imageSelectionDisabled) return;
-    selectFiles(Array.from(event.dataTransfer.files));
-  }
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (selectedImages.length === 0) return;
-    const form = event.currentTarget;
-    const files = selectedImages.map((image) => image.file);
-    try {
-      const primary = new FormData(form).get("primary") === "true";
-      await uploadMutation.mutateAsync({ files, primary });
-      toast.success(`${files.length} ${files.length === 1 ? "image" : "images"} uploaded.`);
-      form.reset();
-      clearSelectedImages();
-      setFileError(undefined);
-      router.refresh();
-    } catch (error: unknown) {
-      toast.error(error instanceof Error ? error.message : "Upload failed.");
-      form.reset();
-      clearSelectedImages();
-      router.refresh();
-    }
-  }
-
-  async function remove(image: ManagedImage) {
-    if (image.is_primary) return;
-    try {
-      await deleteMutation.mutateAsync(image.id);
-      toast.success("Image deleted.");
-      router.refresh();
-    } catch (error: unknown) {
-      toast.error(error instanceof Error ? error.message : "Delete failed.");
-    }
-  }
-
   return (
-    <section className="overflow-hidden rounded-xl border border-primary/10 bg-white shadow-sm" aria-labelledby="product-images-title">
-      <div className="p-5">
-        <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/7 text-primary"><Images className="size-5" /></span>
-          <div>
-            <h2 id="product-images-title" className="font-black text-primary">Product images</h2>
-            <p id="image-help" className="mt-0.5 text-xs leading-5 text-muted-foreground">JPEG, PNG or WebP. Up to 5 MB each.</p>
-          </div>
-        </div>
-
-        <form noValidate onSubmit={(event) => void submit(event)} className="mt-4 space-y-4">
-          <div>
-            <input id="product-image" name="files" type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={chooseFiles} disabled={imageSelectionDisabled} aria-describedby={fileError ? "product-image-error" : "image-help"} aria-invalid={Boolean(fileError)} className="sr-only" />
-            <Label
-              htmlFor="product-image"
-              onDragEnter={(event) => { event.preventDefault(); if (!imageSelectionDisabled) setIsDragging(true); }}
-              onDragOver={(event) => event.preventDefault()}
-              onDragLeave={() => setIsDragging(false)}
-              onDrop={dropFiles}
-              className={cn(
-                "flex min-h-24 flex-col items-center justify-center rounded-lg border border-dashed px-4 py-4 text-center transition-colors",
-                imageSelectionDisabled
-                  ? "cursor-not-allowed border-primary/10 bg-primary/[0.02] opacity-60"
-                  : isDragging
-                    ? "cursor-copy border-accent bg-accent/10"
-                    : "cursor-pointer border-primary/20 bg-primary/[0.025] hover:border-primary/40 hover:bg-primary/[0.045]",
-              )}
-            >
-              <ImagePlus className="mb-2 size-5 text-primary/55" />
-              <span className="max-w-full truncate text-sm font-bold text-primary">
-                {remainingSlots === 0 ? `${maximumProductImages} image limit reached` : isDragging ? "Drop images here" : selectedImages.length ? `${selectedImages.length} ${selectedImages.length === 1 ? "image" : "images"} selected` : "Drag images here or browse"}
-              </span>
-              <span className="mt-1 text-xs font-normal text-muted-foreground">{remainingSlots > 0 && `${availableSlots} ${availableSlots === 1 ? "slot" : "slots"} available`}</span>
-            </Label>
-            {fileError && <p id="product-image-error" role="alert" className="mt-2 text-xs font-bold text-red-700">{fileError}</p>}
-            {selectedImages.length > 0 && (
-              <div className="mt-3 grid grid-cols-3 gap-2" aria-label="Selected image previews">
-                {selectedImages.map((image) => (
-                  <div key={image.previewUrl} className="group relative overflow-hidden rounded-lg border border-primary/10 bg-primary/[0.025]">
-                    <Image src={image.previewUrl} alt={`Preview of ${image.file.name}`} width={120} height={96} unoptimized className="h-20 w-full object-cover" />
-                    <button type="button" disabled={pendingAction !== null} onClick={() => removeSelectedImage(image.previewUrl)} className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-md bg-white/95 text-red-700 shadow-sm transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 disabled:cursor-not-allowed disabled:opacity-45" aria-label={`Remove ${image.file.name}`}>
-                      <X className="size-3.5" />
-                    </button>
-                    <p className="truncate px-2 py-1.5 text-[0.65rem] font-medium text-primary/70" title={image.file.name}>{image.file.name}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Checkbox id="primary-image" name="primary" value="true" disabled={imageSelectionDisabled} />
-            <Label htmlFor="primary-image" className="text-sm">Set first image as primary</Label>
-          </div>
-
-          <Button type="submit" size="sm" className="w-full" disabled={selectedImages.length === 0 || pendingAction !== null} aria-busy={pendingAction === "upload"}>
-            {pendingAction === "upload" ? <LoaderCircle className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}
-            {pendingAction === "upload" ? "Uploading…" : `Upload${selectedImages.length ? ` ${selectedImages.length}` : ""} ${selectedImages.length === 1 ? "image" : "images"}`}
-          </Button>
-        </form>
-      </div>
-
-      <div className="border-t border-primary/10 p-5" aria-labelledby="gallery-title">
-        <div className="flex items-center justify-between gap-3">
-          <h3 id="gallery-title" className="font-black text-primary">Gallery</h3>
-          <span className="text-xs font-bold text-muted-foreground">{images.length}/{maximumProductImages} images</span>
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          {images.map((image) => (
-            <div key={image.id} className="relative overflow-hidden rounded-lg border border-primary/10">
-              <Image src={`/api/admin/product-images/${image.id}?variant=gallery`} alt={image.alt_text} width={180} height={180} className="aspect-square w-full object-contain" unoptimized />
-              {image.is_primary ? (
-                <span className="absolute left-2 top-2 rounded-md bg-accent px-2 py-1 text-[0.6rem] font-black uppercase text-primary">Primary</span>
-              ) : (
-                <ConfirmationDialog
-                  title="Delete image?"
-                  description="This image will be permanently removed from the product gallery."
-                  confirmLabel="Delete image"
-                  pendingLabel="Deleting…"
-                  destructive
-                  onConfirm={() => remove(image)}
-                  trigger={
-                    <Button type="button" variant="ghost" size="icon" disabled={pendingAction !== null} aria-busy={pendingAction === image.id} aria-label={`Delete ${image.alt_text}`} className="absolute right-2 top-2 size-8 bg-white text-red-700 shadow">
-                      {pendingAction === image.id ? <LoaderCircle className="size-3 animate-spin" /> : <Trash2 className="size-3" />}
-                    </Button>
-                  }
-                />
-              )}
-            </div>
-          ))}
-          {!images.length && <div className="col-span-2 rounded-lg bg-primary/[0.025] px-4 py-6 text-center"><Images className="mx-auto size-5 text-primary/25" /><p className="mt-2 text-sm text-muted-foreground">No gallery images yet.</p></div>}
-        </div>
-      </div>
+    <section className="space-y-4 rounded-xl border border-primary/10 bg-white p-5 shadow-sm">
+      <ImagePicker gallery={gallery} disabled={pending} />
+      <Button type="button" className="w-full" disabled={pending || !gallery.dirty} onClick={save}>
+        {pending && <LoaderCircle className="size-4 animate-spin" />}
+        {pending ? "Saving images..." : "Save images"}
+      </Button>
     </section>
   );
 }

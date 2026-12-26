@@ -4,6 +4,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { parseProductFormData } from "@/server/admin/product-form";
 import { requireAdmin } from "@/server/admin/auth";
 import { PRODUCTS_CACHE_TAG } from "@/data/cache-tags";
 import { shippingRupeesSchema } from "@/lib/admin-form-schemas";
@@ -12,7 +13,6 @@ import {
   AdminServiceError,
   adjustInventory,
   inventoryAdjustmentSchema,
-  productInputSchema,
   saveProduct,
   setProductActive,
   settingsInputSchema,
@@ -24,12 +24,6 @@ function value(formData: FormData, name: string): FormDataEntryValue | null {
   return formData.get(name);
 }
 
-function rupeesToPaise(entry: FormDataEntryValue | null, optional = false): number | undefined {
-  if (entry === "" || entry === null) return optional ? undefined : 0;
-  const rupees = z.coerce.number().nonnegative().multipleOf(0.01).parse(entry);
-  return Math.round(rupees * 100);
-}
-
 function errorMessage(error: unknown): string {
   if (error instanceof AdminServiceError) return error.message;
   if (error instanceof z.ZodError) return "Please correct the invalid form fields.";
@@ -39,39 +33,6 @@ function errorMessage(error: unknown): string {
 function withMessage(path: string, key: "error" | "saved", message: string): string {
   const separator = path.includes("?") ? "&" : "?";
   return `${path}${separator}${key}=${encodeURIComponent(message)}`;
-}
-
-function parseProductFormData(formData: FormData) {
-  const nutritionValues = ["nutritionServingSizeGrams","nutritionEnergyKcal","nutritionProteinGrams","nutritionCarbohydratesGrams","nutritionFatGrams","nutritionFiberGrams"].map((name)=>value(formData,name));
-  const nutrition = nutritionValues.every((item)=>item === "" || item === null) ? undefined : {
-    servingSizeGrams:nutritionValues[0],energyKcal:nutritionValues[1],proteinGrams:nutritionValues[2],
-    carbohydratesGrams:nutritionValues[3],fatGrams:nutritionValues[4],fiberGrams:nutritionValues[5],
-  };
-  return productInputSchema.parse({
-    name: value(formData, "name"), slug: value(formData, "slug"), sku: value(formData, "sku"),
-    description: value(formData, "description"),
-    pricePaise: rupeesToPaise(value(formData, "pricePaise")), compareAtPricePaise: rupeesToPaise(value(formData, "compareAtPricePaise"), true),
-    packSizeGrams: value(formData, "packSizeGrams"), ingredients: value(formData, "ingredients"),
-    nutrition,
-    stockQuantity: value(formData, "stockQuantity"), featured: value(formData, "featured"), active: value(formData, "active"),
-  });
-}
-
-export type CreateProductModalResult =
-  | { ok: true; productId: string }
-  | { ok: false; message: string };
-
-export async function createProductModalAction(formData: FormData): Promise<CreateProductModalResult> {
-  const admin = await requireAdmin();
-  try {
-    const productId = await saveProduct(admin, parseProductFormData(formData));
-    updateTag(PRODUCTS_CACHE_TAG);
-    revalidatePath("/admin/products");
-    revalidatePath("/products");
-    return { ok: true, productId };
-  } catch (error: unknown) {
-    return { ok: false, message: errorMessage(error) };
-  }
 }
 
 export async function saveProductAction(productId: string | undefined, formData: FormData) {

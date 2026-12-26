@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { saveProductGalleryRequest } from "@/server/admin/product-gallery";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 
@@ -21,6 +22,10 @@ const allowedTypes = new Map([
 const maximumBytes = 5 * 1024 * 1024;
 
 class ProductImageLimitError extends Error {}
+
+export async function PUT(request: Request, context: RouteContext<"/api/admin/products/[id]/images">) {
+  return saveProductGalleryRequest(request, (await context.params).id);
+}
 
 export async function POST(
   request: Request,

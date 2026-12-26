@@ -6,8 +6,8 @@ import { ProductImage } from "@/components/products/product-image";
 
 type GalleryImage = { url: string; alt: string };
 
-export function ProductGallery({ images, productName }: { images: GalleryImage[]; productName: string }) {
-  const [selectedIndex, setSelectedIndex] = useState(0);
+export function ProductGallery({ images, displayUrl, productName }: { displayUrl?: string; images: GalleryImage[]; productName: string }) {
+  const [selectedIndex, setSelectedIndex] = useState(() => Math.max(0, images.findIndex(image => image.url === displayUrl)));
   const selected = images[selectedIndex] ?? images[0];
   if (!selected) return null;
 

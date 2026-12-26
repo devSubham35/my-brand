@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
           type: "website",
           title: product.name,
           description: product.description,
-          images: [{ url: product.galleryImages[0]?.url ?? product.imageUrl, alt: product.name }],
+          images: [{ url: product.imageUrl, alt: product.name }],
         },
       }
     : { title: "Product not found", robots: { index: false, follow: false } };
@@ -101,7 +101,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         <Link href="/products" className="inline-flex items-center gap-2 text-sm font-bold text-primary/65 hover:text-primary"><ArrowLeft className="size-4" /> Back to all flavours</Link>
 
         <div className="product-spread">
-          <ProductGallery images={product.galleryImages} productName={product.name} />
+          <ProductGallery key={product.imageUrl} displayUrl={product.imageUrl} images={product.galleryImages} productName={product.name} />
 
           <div className="min-w-0">
             <div className="pack-label"><Leaf className="size-4" /> Makhana · {product.packSizeGrams} g</div>
@@ -122,7 +122,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               </a>
             )}
             <p className="mt-4 max-w-2xl text-base leading-7 text-muted-foreground">{product.description}</p>
-            <div className="purchase mt-6"><ProductPurchase product={{ id: product.id, slug: product.slug, name: product.name, description: product.description, imageUrl: product.galleryImages[0]?.url ?? product.imageUrl, pricePaise: product.pricePaise, compareAtPricePaise: product.compareAtPricePaise, packSizeGrams: product.packSizeGrams, stockQuantity: product.stockQuantity }} /></div>
+            <div className="purchase mt-6"><ProductPurchase product={{ id: product.id, slug: product.slug, name: product.name, description: product.description, imageUrl: product.imageUrl, pricePaise: product.pricePaise, compareAtPricePaise: product.compareAtPricePaise, packSizeGrams: product.packSizeGrams, stockQuantity: product.stockQuantity }} /></div>
 
             <div className="mt-8 grid gap-6 border-t border-primary/25 pt-6 sm:grid-cols-2">
               <div>

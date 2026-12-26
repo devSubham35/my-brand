@@ -7,13 +7,14 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-import { createProductModalAction } from "@/app/admin/actions";
+import { ImagePicker, useProductImages } from "./product-image-manager";
 import { ProductFormFields, ProductStatusFields } from "@/components/admin/product-form-fields";
 import { FormControls } from "@/components/ui/form-controls";
 import { productAdminFormSchema } from "@/lib/admin-form-schemas";
 
 export function AddProductForm() {
   const router = useRouter();
+  const gallery = useProductImages();
   const formRef = useRef<HTMLFormElement>(null);
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -27,6 +28,7 @@ export function AddProductForm() {
   }, []);
 
   const submit = async (form: HTMLFormElement) => {
+    if (pending) return;
     const formData = new FormData(form);
     const parsed = productAdminFormSchema.safeParse(Object.fromEntries(formData.entries()));
     if (!parsed.success) {
@@ -45,8 +47,10 @@ export function AddProductForm() {
     setErrors({});
     setPending(true);
     try {
-      const result = await createProductModalAction(formData);
-      if (!result.ok) {
+      gallery.appendTo(formData);
+      const response = await fetch("/api/admin/products", { method: "POST", body: formData });
+      const result = await response.json();
+      if (!response.ok || !result.ok) {
         toast.error(result.message);
         return;
       }
@@ -79,8 +83,8 @@ export function AddProductForm() {
           <h2 id="new-product-status-title" className="mb-4 font-black text-primary">Product status</h2>
           <ProductStatusFields formId="product-create-form" />
         </section>
-        <section className="rounded-xl border border-primary/10 bg-white p-5 text-sm leading-6 text-muted-foreground shadow-sm">
-          Product images can be uploaded after the product is created.
+        <section className="rounded-xl border border-primary/10 bg-white p-5 shadow-sm">
+          <ImagePicker gallery={gallery} disabled={pending} />
         </section>
       </fieldset>
     </div>
