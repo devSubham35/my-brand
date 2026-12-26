@@ -1,14 +1,13 @@
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { z } from "zod";
 
 import { pool } from "@/db";
-import { auth } from "@/lib/auth/server";
+import { adminSessionId } from "./session";
 
 export type AdminIdentity = {
   id: string;
-  authUserId: string;
   email: string;
+  name?: string | null;
 };
 
 export class AdminAuthorizationError extends Error {
@@ -21,43 +20,36 @@ export class AdminAuthorizationError extends Error {
   }
 }
 
-const getAdminSession = cache(() => auth.getSession());
+export async function adminEmailOtpEnabled(): Promise<boolean> {
+  const { rows } = await pool.query<{ admin_email_otp: boolean }>(
+    "SELECT admin_email_otp FROM store_settings WHERE id='default'",
+  );
+  if (!rows[0]) {
+    await pool.query("INSERT INTO store_settings (id) VALUES ('default') ON CONFLICT DO NOTHING");
+    return false;
+  }
+  return rows[0].admin_email_otp;
+}
 
 export const getAdminIdentity = cache(async (): Promise<AdminIdentity | null> => {
-  const { data: session } = await getAdminSession();
-  const userId = z.uuid().safeParse(session?.user?.id);
-  if (!userId.success) return null;
-
-  return getAdminIdentityForAuthUser(userId.data);
+  const id = await adminSessionId();
+  return id ? getAdminIdentityForSession(id) : null;
 });
 
-export async function getAdminIdentityForAuthUser(
-  authUserId: string,
-): Promise<AdminIdentity | null> {
-  const userId = z.uuid().safeParse(authUserId);
-  if (!userId.success) return null;
-
-  const result = await pool.query<{
-    id: string;
-    auth_user_id: string;
-    email: string;
-  }>(
-    `SELECT id, auth_user_id, email
-       FROM admins
-      WHERE auth_user_id = $1
-        AND active = true
-      LIMIT 1`,
-    [userId.data],
+export async function getAdminIdentityForSession(id: string): Promise<AdminIdentity | null> {
+  const { rows } = await pool.query<AdminIdentity>(
+    `SELECT a.id, a.email, a.name
+       FROM admins a
+       JOIN admin_sessions g ON g.admin_id=a.id
+       JOIN store_settings cfg ON cfg.id='default' AND cfg.admin_email_otp=g.email_otp
+      WHERE a.active AND a.password_hash IS NOT NULL AND g.session_id=$1 AND g.expires_at>now()`,
+    [id],
   );
-  const admin = result.rows[0];
-  return admin
-    ? { id: admin.id, authUserId: admin.auth_user_id, email: admin.email }
-    : null;
+  return rows[0] ?? null;
 }
 
 export const requireAdmin = cache(async (): Promise<AdminIdentity> => {
-  const { data: session } = await getAdminSession();
-  if (!session?.user) {
+  if (!await adminSessionId()) {
     throw new AdminAuthorizationError(401, "Authentication required.");
   }
   const admin = await getAdminIdentity();

@@ -2,6 +2,8 @@ import { createHash, createHmac } from "node:crypto";
 import type { PoolClient } from "pg";
 import { z } from "zod";
 
+import { sortPrefix } from "./list-order";
+import { adminPageSize } from "@/lib/admin-list";
 import { pool } from "@/db";
 import { getServerEnvironment } from "@/lib/env/server";
 import type { AdminIdentity } from "@/server/admin/auth";
@@ -194,14 +196,19 @@ export async function getDashboard(rangeDays: 7 | 30 | 90 | null) {
   };
 }
 
-export async function listAdminProducts(search = "", status = "all") {
+export async function listAdminProducts(search = "", status = "all", page = 1, sort?: unknown, pageSize = adminPageSize) {
+  const order = sortPrefix({
+    product: "name", price: "price_paise", physical: "stock_quantity", reserved: "reserved_quantity",
+    available: "stock_quantity - reserved_quantity", stockStatus: "stock_quantity - reserved_quantity", status: "active",
+  }, sort);
   const normalized = `%${search.trim()}%`;
   return (await pool.query<{
-    id: string; name: string; slug: string; sku: string | null; image_id: string | null;
+    total_count: number; id: string; name: string; slug: string; sku: string | null; image_id: string | null;
     price_paise: number; compare_at_price_paise: number | null; stock_quantity: number;
     active: boolean; featured: boolean; reserved_quantity: number; updated_at: Date;
   }>(
-    `SELECT p.id, p.name, p.slug, p.sku, p.price_paise,
+    `WITH catalogue AS (
+      SELECT p.id, p.name, p.slug, p.sku, p.price_paise,
             p.compare_at_price_paise, p.stock_quantity, p.active, p.featured,
             (
               SELECT i.id FROM product_images i
@@ -216,10 +223,14 @@ export async function listAdminProducts(search = "", status = "all") {
        FROM products p
        LEFT JOIN inventory_reservations r ON r.product_id = p.id
       WHERE ($1 = '%%' OR p.name ILIKE $1 OR p.slug ILIKE $1 OR COALESCE(p.sku, '') ILIKE $1)
-        AND ($2 = 'all' OR ($2 = 'active' AND p.active) OR ($2 = 'inactive' AND NOT p.active)
-             OR ($2 = 'in_stock' AND p.stock_quantity > 0) OR ($2 = 'out_of_stock' AND p.stock_quantity = 0))
-      GROUP BY p.id ORDER BY p.updated_at DESC`,
-    [normalized, status],
+      GROUP BY p.id
+    )
+    SELECT *, count(*) OVER()::int AS total_count FROM catalogue
+      WHERE ($2 = 'all' OR ($2 = 'active' AND active) OR ($2 = 'inactive' AND NOT active)
+        OR ($2 = 'in_stock' AND stock_quantity > reserved_quantity)
+        OR ($2 = 'out_of_stock' AND stock_quantity <= reserved_quantity))
+      ORDER BY ${order}updated_at DESC, id DESC LIMIT $3 OFFSET $4`,
+    [normalized, status, pageSize, (page - 1) * pageSize],
   )).rows;
 }
 
@@ -388,23 +399,28 @@ export async function listInventory(search = "") {
   )).rows;
 }
 
-export async function listInventoryMovements(limit = 50) {
+export async function listInventoryMovements(limit = adminPageSize, offset = 0, search = "") {
   return (await pool.query<{
-    id: string; product_name: string; quantity_change: number; previous_quantity: number;
+    total_count: number; id: string; product_name: string; quantity_change: number; previous_quantity: number;
     new_quantity: number; reason: string; admin_email: string; created_at: Date;
   }>(
-    `SELECT m.id,p.name AS product_name,m.quantity_change,m.previous_quantity,m.new_quantity,
+    `SELECT count(*) OVER()::int AS total_count,m.id,p.name AS product_name,m.quantity_change,m.previous_quantity,m.new_quantity,
             m.reason,a.email AS admin_email,m.created_at
        FROM inventory_movements m JOIN products p ON p.id=m.product_id JOIN admins a ON a.id=m.admin_id
-      ORDER BY m.created_at DESC LIMIT $1`, [limit],
+      WHERE ($3='%%' OR p.name ILIKE $3 OR p.sku ILIKE $3)
+      ORDER BY m.created_at DESC,m.id DESC LIMIT $1 OFFSET $2`, [limit, offset, `%${search.trim()}%`],
   )).rows;
 }
 
-export type OrderFilters = { search?: string; status?: string; payment?: string; sort?: "oldest" | "newest"; page?: number };
+export type OrderFilters = { pageSize?: number; column?: unknown; search?: string; status?: string; payment?: string; sort?: "oldest" | "newest"; page?: number };
 
 export async function listOrders(filters: OrderFilters = {}) {
+  const order = sortPrefix({
+    reference: "o.reference", customer: "o.customer_name", order: "o.status::text",
+    payment: "p.status::text", total: "o.total_paise", date: "o.created_at",
+  }, filters.column);
   const page = Math.max(1, filters.page ?? 1);
-  const limit = 20;
+  const limit = filters.pageSize ?? adminPageSize;
   const search = `%${filters.search?.trim() ?? ""}%`;
   const result = await pool.query<{
     id: string; reference: string; customer_name: string; customer_phone: string;
@@ -418,8 +434,8 @@ export async function listOrders(filters: OrderFilters = {}) {
       WHERE ($1='%%' OR o.reference ILIKE $1 OR o.customer_name ILIKE $1 OR o.customer_phone ILIKE $1)
         AND ($2='all' OR o.status::text=$2)
         AND ($3='all' OR p.status::text=$3)
-      ORDER BY CASE WHEN $4='oldest' THEN o.created_at END ASC,
-               CASE WHEN $4<>'oldest' THEN o.created_at END DESC
+      ORDER BY ${order}CASE WHEN $4='oldest' THEN o.created_at END ASC,
+               CASE WHEN $4<>'oldest' THEN o.created_at END DESC, o.id DESC
       LIMIT $5 OFFSET $6`,
     [search, filters.status ?? "all", filters.payment ?? "all", filters.sort ?? "newest", limit, (page - 1) * limit],
   );
@@ -479,20 +495,29 @@ export async function updateOrderStatus(admin: AdminIdentity, orderId: string, n
   finally { client.release(); }
 }
 
-export async function listPayments(search = "", status = "all") {
+export async function listPayments(search = "", status = "all", page = 1, sort?: unknown, pageSize = adminPageSize) {
+  const order = sortPrefix({
+    method: "p.payment_method", amount: "p.amount_paise", refunded: "p.refunded_amount_paise", status: "p.status::text",
+  }, sort);
   return (await pool.query<Record<string, unknown>>(
-    `SELECT p.*,o.reference FROM payments p JOIN orders o ON o.id=p.order_id
-      WHERE ($1='%%' OR COALESCE(p.razorpay_payment_id,'') ILIKE $1 OR o.reference ILIKE $1)
+    `SELECT count(*) OVER()::int AS total_count,p.*,o.reference FROM payments p JOIN orders o ON o.id=p.order_id
+      WHERE ($1='%%' OR COALESCE(p.razorpay_payment_id,'') ILIKE $1 OR p.razorpay_order_id ILIKE $1 OR o.reference ILIKE $1)
         AND ($2='all' OR p.status::text=$2)
-      ORDER BY p.created_at DESC LIMIT 100`, [`%${search.trim()}%`, status],
+      ORDER BY ${order}p.created_at DESC,p.id DESC LIMIT $3 OFFSET $4`,
+    [`%${search.trim()}%`, status, pageSize, (page - 1) * pageSize],
   )).rows;
 }
 
-export async function listRefunds() {
+export async function listRefunds(search = "", status = "all", page = 1, pageSize = adminPageSize) {
   return (await pool.query<Record<string, unknown>>(
-    `SELECT r.*,p.razorpay_payment_id,o.reference,a.email AS admin_email
+    `SELECT count(*) OVER()::int AS total_count,r.*,p.razorpay_payment_id,o.reference,a.email AS admin_email
        FROM refunds r JOIN payments p ON p.id=r.payment_id JOIN orders o ON o.id=p.order_id
-       JOIN admins a ON a.id=r.admin_id ORDER BY r.created_at DESC LIMIT 100`,
+       JOIN admins a ON a.id=r.admin_id
+      WHERE ($1='%%' OR o.reference ILIKE $1 OR r.razorpay_refund_id ILIKE $1
+             OR p.razorpay_payment_id ILIKE $1 OR a.email ILIKE $1 OR r.reason ILIKE $1)
+        AND ($2='all' OR r.status::text=$2)
+      ORDER BY r.created_at DESC,r.id DESC LIMIT $3 OFFSET $4`,
+    [`%${search.trim()}%`, status, pageSize, (page - 1) * pageSize],
   )).rows;
 }
 
@@ -511,10 +536,10 @@ export async function listAuditLogs({ category, action, search, limit, offset }:
   offset: number;
 }) {
   return (await pool.query<{
-    id: string; admin_email: string; action: string; entity_type: string;
+    total_count: number; id: string; admin_email: string; action: string; entity_type: string;
     entity_id: string; created_at: Date;
   }>(
-    `SELECT l.id,a.email AS admin_email,l.action,l.entity_type,l.entity_id,l.created_at
+    `SELECT count(*) OVER()::int AS total_count,l.id,a.email AS admin_email,l.action,l.entity_type,l.entity_id,l.created_at
        FROM admin_audit_logs l JOIN admins a ON a.id=l.admin_id
       WHERE ($1 = '' OR split_part(l.action, '.', 1) = $1)
         AND ($2 = '' OR l.action = $2)

@@ -9,12 +9,18 @@ import { ConfirmationDialog } from "@/components/common/confirmation-dialog";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
-export function ProductStatusToggle({ productId, productName, initialActive }: { productId: string; productName: string; initialActive: boolean }) {
+export function ProductStatusToggle({ productId, productName, initialActive, onPendingChange }: {
+  productId: string;
+  productName: string;
+  initialActive: boolean;
+  onPendingChange: (id: string, pending: boolean) => void;
+}) {
   const [active, setActive] = useState(initialActive);
   const [pending, startTransition] = useTransition();
 
   const updateStatus = (nextActive: boolean) => {
     const previousActive = active;
+    onPendingChange(productId, true);
     setActive(nextActive);
     startTransition(async () => {
       try {
@@ -28,6 +34,8 @@ export function ProductStatusToggle({ productId, productName, initialActive }: {
       } catch {
         setActive(previousActive);
         toast.error("Product status could not be updated.");
+      } finally {
+        onPendingChange(productId, false);
       }
     });
   };

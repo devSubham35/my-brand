@@ -1,11 +1,11 @@
 "use client";
 
+import { FormButton } from "@/components/ui/input-form";
 import { LoaderCircle } from "lucide-react";
 import { useRef } from "react";
 import { useFormStatus } from "react-dom";
 
 import { ConfirmationDialog } from "@/components/common/confirmation-dialog";
-import { Button } from "@/components/ui/button";
 
 export function ConfirmSubmitButton({
   children,
@@ -36,9 +36,9 @@ export function ConfirmSubmitButton({
       destructive={destructive}
       onConfirm={() => formRef.current?.requestSubmit()}
       trigger={
-        <Button size="sm" variant={variant} type="button" disabled={pending} aria-busy={pending} onClick={(event) => { formRef.current = event.currentTarget.form; }}>
+        <FormButton size="sm" variant={variant} type="button" disabled={pending} aria-busy={pending} onClick={(event) => { formRef.current = event.currentTarget.form; }}>
           {pending ? <><LoaderCircle className="size-3 animate-spin" />{pendingLabel}</> : children}
-        </Button>
+        </FormButton>
       }
     />
   );

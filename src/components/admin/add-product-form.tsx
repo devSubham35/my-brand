@@ -1,5 +1,6 @@
 "use client";
 
+import { FormButton, InputForm } from "@/components/ui/input-form";
 import { LoaderCircle, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -8,7 +9,6 @@ import { toast } from "sonner";
 
 import { createProductModalAction } from "@/app/admin/actions";
 import { ProductFormFields, ProductStatusFields } from "@/components/admin/product-form-fields";
-import { Button } from "@/components/ui/button";
 import { FormControls } from "@/components/ui/form-controls";
 import { productAdminFormSchema } from "@/lib/admin-form-schemas";
 
@@ -62,11 +62,18 @@ export function AddProductForm() {
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-      <form id="product-create-form" ref={formRef} noValidate onSubmit={(event) => { event.preventDefault(); void submit(event.currentTarget); }} className="grid gap-6 rounded-2xl bg-white p-5 shadow-sm lg:p-7">
+      <InputForm id="product-create-form" ref={formRef} noValidate onSubmit={(event) => { event.preventDefault(); void submit(event.currentTarget); }} className="grid gap-6 rounded-2xl bg-white p-5 shadow-sm lg:p-7">
         <FormControls disabled={pending}>
           <ProductFormFields errors={errors} showStatusFields={false} />
         </FormControls>
-      </form>
+        {actionsContainer && createPortal(
+          <FormButton type="submit" form="product-create-form" variant="lime" disabled={pending}>
+            {pending ? <LoaderCircle className="size-4 animate-spin" /> : <Plus className="size-4" />}
+            {pending ? "Creating product…" : "Create product"}
+          </FormButton>,
+          actionsContainer,
+        )}
+      </InputForm>
       <fieldset disabled={pending} className="space-y-4">
         <section className="rounded-xl border border-primary/10 bg-white p-5 shadow-sm" aria-labelledby="new-product-status-title">
           <h2 id="new-product-status-title" className="mb-4 font-black text-primary">Product status</h2>
@@ -76,13 +83,6 @@ export function AddProductForm() {
           Product images can be uploaded after the product is created.
         </section>
       </fieldset>
-      {actionsContainer && createPortal(
-        <Button type="submit" form="product-create-form" variant="lime" disabled={pending}>
-          {pending ? <LoaderCircle className="size-4 animate-spin" /> : <Plus className="size-4" />}
-          {pending ? "Creating product…" : "Create product"}
-        </Button>,
-        actionsContainer,
-      )}
     </div>
   );
 }

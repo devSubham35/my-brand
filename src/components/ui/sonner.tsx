@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, CircleCheckBig, Info, LoaderCircle, TriangleAlert } from "lucide-react";
+import { Check, CircleAlert, Info, LoaderCircle, TriangleAlert } from "lucide-react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 export function Toaster(props: ToasterProps) {
@@ -15,7 +15,7 @@ export function Toaster(props: ToasterProps) {
       expand={false}
       closeButton
       icons={{
-        success: <CircleCheckBig className="size-5 text-emerald-600" />,
+        success: <Check strokeWidth={3} className="size-5 rounded-full bg-green-700 p-0.5 text-white" />,
         error: <CircleAlert className="size-5 text-red-600" />,
         warning: <TriangleAlert className="size-5 text-amber-600" />,
         info: <Info className="size-5 text-blue-600" />,
@@ -27,7 +27,7 @@ export function Toaster(props: ToasterProps) {
           title: "!pr-0 !text-sm !font-bold !leading-5 !text-foreground",
           description: "!mt-0.5 !pr-0 !text-xs !font-normal !leading-5 !text-muted-foreground",
           icon: "!mr-2.5 !size-5 !shrink-0 [&>svg]:!m-0",
-          success: "!border-emerald-300 !bg-emerald-50/95",
+          success: "!border-green-200 !bg-green-50",
           error: "!border-red-300 !bg-red-50/95",
           warning: "!border-amber-300 !bg-amber-50/95",
           info: "!border-blue-300 !bg-blue-50/95",

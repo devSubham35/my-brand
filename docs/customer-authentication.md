@@ -24,6 +24,28 @@ so bypassing the page cannot create an order.
 The admin allow-list remains the `admins` database table. A customer signup only
 creates a Managed Auth user and cannot create an admin row.
 
+## Admin invitations
+
+Apply migrations through `0016_admin_only_codes` with `yarn db:migrate`. Set the following
+server variables in the deployment environment or in `.env.local` and restart the app.
+
+- `SITE_URL` is the public HTTPS origin recipients can open. Use localhost only
+  for tests on the same machine.
+- `SMTP_HOST` and `SMTP_PORT` specify the outgoing mail server. Port 587
+  uses STARTTLS by default. Port 465 uses TLS from the start.
+- `SMTP_USER` and `SMTP_PASSWORD` are your mail provider's SMTP credentials.
+- `ADMIN_INVITE_FROM` defaults to `SMTP_USER`. A display name such as
+  `BROS MAKHANA` uses the SMTP login address. If the login is not an email
+  address, set this to an approved sender email address.
+
+In **Admin access**, choose **Add admin**, review the address and send the invitation.
+The single-use link expires after 24 hours. Resending replaces the link and revoking
+disables it. If delivery fails, check the sender configuration and use **Send again**.
+An invitation alone does not activate access.
+
+All invitees set a separate admin password at `/admin/invitation`. Admin sign-in,
+recovery codes and logout are independent of Neon Auth and customer sessions.
+
 ## Data ownership
 
 The forward-only `0010_luxuriant_kate_bishop.sql` migration adds a `customers`

@@ -3,6 +3,8 @@
 import { ImageIcon, Pencil } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { productListHref } from "@/lib/admin-list";
 import { useState } from "react";
 
 import { StatusBadge as StatusChip } from "@/components/common/page-header";
@@ -59,14 +61,49 @@ function ProductImagePreview({ imageId, name }: Pick<AdminProductRow, "imageId" 
   );
 }
 
-const productColumns: DataTableColumn<AdminProductRow>[] = [
+function EditProductLink({ id, disabled }: { id: string; disabled: boolean }) {
+  const params = useSearchParams();
+  const content = <><Pencil className="size-3.5" aria-hidden />Edit</>;
+  return (
+    <Button
+      asChild={!disabled}
+      disabled={disabled || undefined}
+      size="sm"
+      variant="outline"
+      className="h-8 gap-1.5 border bg-white px-2.5 text-xs font-medium transition-colors duration-150 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-800 active:translate-y-0 active:bg-orange-100 motion-reduce:transition-none"
+    >
+      {disabled ? content : <Link href={productListHref(params, { edit: id })}>{content}</Link>}
+    </Button>
+  );
+}
+
+const productColumns = (
+  pendingIds: ReadonlySet<string>,
+  onPendingChange: (id: string, pending: boolean) => void,
+): DataTableColumn<AdminProductRow>[] => [
   {
     id: "image",
     header: "Image",
     headerClassName: "w-20",
     cell: (product) => <ProductImagePreview key={product.imageId} imageId={product.imageId} name={product.name} />,
   },
-  { id: "product", header: "Product", sortValue: (product) => product.name, cell: (product) => <><b className="text-primary">{product.name}</b><small className="block text-muted-foreground">{product.sku ?? product.slug}</small></> },
+  {
+    id: "product",
+    header: "Product",
+    sortValue: (product) => product.name,
+    className: "min-w-60",
+    cell: (product) => (
+      <div className="max-w-sm wrap-anywhere">
+        <b className="text-primary">{product.name}</b>
+        <small className="flex text-muted-foreground [&_button]:size-6">
+          <CopyableText
+            value={product.sku ?? product.slug}
+            label={`Copy ${product.sku ? "SKU" : "slug"} for ${product.name}`}
+          />
+        </small>
+      </div>
+    ),
+  },
   { id: "price", header: "Price", sortValue: (product) => product.pricePaise, cell: (product) => <span className="flex items-baseline gap-2"><strong>{formatPrice(product.pricePaise)}</strong>{product.compareAtPricePaise !== null && <del className="text-xs text-muted-foreground">{formatPrice(product.compareAtPricePaise)}</del>}</span> },
   { id: "physical", header: "Physical", sortValue: (product) => product.stockQuantity, cell: (product) => product.stockQuantity },
   { id: "reserved", header: "Reserved", sortValue: (product) => product.reservedQuantity, cell: (product) => product.reservedQuantity },
@@ -74,6 +111,7 @@ const productColumns: DataTableColumn<AdminProductRow>[] = [
   {
     id: "stockStatus",
     header: "Stock status",
+    className: "whitespace-nowrap",
     sortValue: (product) => product.stockQuantity - product.reservedQuantity,
     cell: (product) => {
       const inStock = product.stockQuantity - product.reservedQuantity > 0;
@@ -88,7 +126,7 @@ const productColumns: DataTableColumn<AdminProductRow>[] = [
       );
     },
   },
-  { id: "status", header: "Status", sortValue: (product) => product.active, cell: (product) => <ProductStatusToggle productId={product.id} productName={product.name} initialActive={product.active} /> },
+  { id: "status", header: "Status", sortValue: (product) => product.active, cell: (product) => <ProductStatusToggle productId={product.id} productName={product.name} initialActive={product.active} onPendingChange={onPendingChange} /> },
   {
     id: "actions",
     header: <span className="sr-only">Actions</span>,
@@ -96,14 +134,23 @@ const productColumns: DataTableColumn<AdminProductRow>[] = [
     className: "text-right",
     cell: (product) => (
       <div className="flex justify-end gap-2">
-        <Button asChild size="sm" variant="outline"><Link href={`/admin/products?edit=${product.id}`}><Pencil className="size-3" />Edit</Link></Button>
+        <EditProductLink id={product.id} disabled={pendingIds.has(product.id)} />
       </div>
     ),
   },
 ];
 
 export function ProductsDataTable({ data }: { data: AdminProductRow[] }) {
-  return <DataTable caption="Product catalogue" columns={productColumns} data={data} emptyMessage="No products match these filters." getRowId={(row) => row.id} className="min-w-[960px]" />;
+  const [pendingIds, setPendingIds] = useState(() => new Set<string>());
+  const columns = productColumns(pendingIds, (id, pending) => {
+    setPendingIds((current) => {
+      const next = new Set(current);
+      if (pending) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  });
+  return <DataTable caption="Product catalogue" columns={columns} data={data} emptyMessage="No products match these filters." getRowId={(row) => row.id} minWidth={960} />;
 }
 
 export type AdminOrderRow = {
@@ -128,7 +175,7 @@ const orderColumns: DataTableColumn<AdminOrderRow>[] = [
 ];
 
 export function OrdersDataTable({ data }: { data: AdminOrderRow[] }) {
-  return <DataTable caption="Store orders" columns={orderColumns} data={data} emptyMessage="No orders found." getRowId={(row) => row.id} className="min-w-[800px]" />;
+  return <DataTable caption="Store orders" columns={orderColumns} data={data} emptyMessage="No orders found." getRowId={(row) => row.id} minWidth={800} />;
 }
 
 export type AdminPaymentRow = {
@@ -159,7 +206,7 @@ const paymentColumns: DataTableColumn<AdminPaymentRow>[] = [
 ];
 
 export function PaymentsDataTable({ data }: { data: AdminPaymentRow[] }) {
-  return <DataTable caption="Razorpay payment records" columns={paymentColumns} data={data} emptyMessage="No payment records yet." getRowId={(row) => row.id} className="min-w-[1050px]" />;
+  return <DataTable caption="Razorpay payment records" columns={paymentColumns} data={data} emptyMessage="No payment records yet." getRowId={(row) => row.id} minWidth={1050} />;
 }
 
 export type AdminRefundRow = {
@@ -185,7 +232,7 @@ const refundColumns: DataTableColumn<AdminRefundRow>[] = [
 ];
 
 export function RefundsDataTable({ data }: { data: AdminRefundRow[] }) {
-  return <DataTable caption="Refund records" columns={refundColumns} data={data} emptyMessage="No refunds initiated." getRowId={(row) => row.id} className="min-w-[760px]" />;
+  return <DataTable caption="Refund records" columns={refundColumns} data={data} emptyMessage="No refunds initiated." getRowId={(row) => row.id} minWidth={760} />;
 }
 
 export type InventoryMovementRow = {
@@ -209,5 +256,5 @@ const movementColumns: DataTableColumn<InventoryMovementRow>[] = [
 ];
 
 export function InventoryMovementsDataTable({ data }: { data: InventoryMovementRow[] }) {
-  return <DataTable caption="Inventory movement history" columns={movementColumns} data={data} emptyMessage="No inventory movements yet." getRowId={(row) => row.id} className="min-w-[700px]" />;
+  return <DataTable caption="Inventory movement history" columns={movementColumns} data={data} emptyMessage="No inventory movements yet." getRowId={(row) => row.id} minWidth={700} />;
 }

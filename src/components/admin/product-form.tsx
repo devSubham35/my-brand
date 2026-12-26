@@ -43,7 +43,7 @@ export function ProductForm({ product = {} }: { product?: ProductValue }) {
     return JSON.stringify(
       Array.from(new FormData(form).entries(), ([name, value]) => [
         name,
-        typeof value === "string" ? value : `${value.name}:${value.size}:${value.type}`,
+        typeof value === "string" ? value.trim() : `${value.name}:${value.size}:${value.type}`,
       ]),
     );
   }, []);

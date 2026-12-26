@@ -12,7 +12,7 @@ const password = z
 
 export const loginSchema = z.object({
   email,
-  password: z.string().min(1, "Enter your password").max(128),
+  password: z.string().max(128).regex(/\S/, "Enter your password"),
 });
 
 export const signupSchema = z

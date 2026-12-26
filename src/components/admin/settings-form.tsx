@@ -48,7 +48,7 @@ export function SettingsForm({ children }: { children: ReactNode }) {
         onChange={(event) => {
           setDirty(Array.from(event.currentTarget.elements).some((field) =>
             (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
-            && field.value !== field.defaultValue
+            && field.value.trim() !== field.defaultValue.trim()
           ));
         }}
       >

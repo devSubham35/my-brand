@@ -128,7 +128,7 @@ export function SiteHeader({ shopProducts }: { shopProducts: ShopProductLink[] }
                   <DialogClose className="grid size-11 place-items-center rounded-lg border border-white/15 text-white transition hover:border-accent hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label="Close navigation menu"><X className="size-5" /></DialogClose>
                 </div>
 
-                <nav className="themed-scrollbar flex-1 overflow-y-auto px-5 py-7" aria-label="Mobile navigation">
+                <nav className="flex-1 overflow-y-auto px-5 py-7" aria-label="Mobile navigation">
                   <p className="mb-4 text-[0.65rem] font-black uppercase tracking-[0.22em] text-accent">Explore BROS</p>
                   <div className="border-y border-white/10">
                     {navigation.map((item, index) => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { InputForm } from "@/components/ui/input-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRef, useState, type ComponentProps, type FormEvent, type RefObject } from "react";
 import { useForm, type Resolver } from "react-hook-form";
@@ -71,7 +72,7 @@ export function ValidatedForm({ validation, onValidSubmit, formRef, children, cl
   };
 
   return (
-    <form {...props} ref={formRef} noValidate onReset={handleReset} onSubmit={(event) => void submit(event)} className={cn(className)}>
+    <InputForm {...props} ref={formRef} noValidate onReset={handleReset} onSubmit={(event) => void submit(event)} className={cn(className)}>
       <FormControls disabled={isSubmitting}>
         {messages.length > 0 && (
           <div role="alert" className="col-span-full rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-800">
@@ -81,6 +82,6 @@ export function ValidatedForm({ validation, onValidSubmit, formRef, children, cl
         )}
         {children}
       </FormControls>
-    </form>
+    </InputForm>
   );
 }

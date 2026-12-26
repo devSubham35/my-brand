@@ -8,7 +8,7 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} https://checkout.razorpay.com`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://lh3.googleusercontent.com",
   "font-src 'self' data:",
   `connect-src 'self'${authOrigin ? ` ${authOrigin}` : ""} https://api.razorpay.com https://*.razorpay.com`,
   `frame-src 'self'${authOrigin ? ` ${authOrigin}` : ""} https://api.razorpay.com https://checkout.razorpay.com https://*.razorpay.com`,

@@ -28,16 +28,16 @@ const {
   updateOrderStatus,
   updateStoreSettings,
 } = await import("../src/server/admin/service.ts");
-const { getAdminIdentityForAuthUser } = await import("../src/server/admin/auth.ts");
+const { getAdminIdentityForSession, adminEmailOtpEnabled } = await import("../src/server/admin/auth.ts");
 const { detectImageContentType, isSameOriginRequest } = await import("../src/server/admin/request-security.ts");
 const { initiateRefund, refundInputSchema } = await import("../src/server/admin/refund-service.ts");
 type RazorpayRefund = import("../src/server/payments/razorpay-client.ts").RazorpayRefund;
 
 const pool = new pg.Pool({ connectionString: databaseUrl, max: 2 });
 const marker = `ADMINTEST-${Date.now()}`;
-const authUserId = randomUUID();
+const sessionId = randomUUID();
 const adminId = randomUUID();
-const admin = { id: adminId, authUserId, email: `${marker.toLowerCase()}@example.com` };
+const admin = { id: adminId, email: `${marker.toLowerCase()}@example.com` };
 const orderIds: string[] = [];
 const productIds: string[] = [];
 let originalSettings: Record<string, unknown> | undefined;
@@ -100,8 +100,8 @@ async function run() {
   originalSettings=settingsSnapshot.rows[0];
   await cleanup();
   await pool.query(
-    "INSERT INTO admins (id,auth_user_id,email,password_hash,active,created_at,updated_at) VALUES ($1,$2,$3,NULL,true,now(),now())",
-    [adminId,authUserId,admin.email],
+    "INSERT INTO admins (id,email,password_hash,active,created_at,updated_at) VALUES ($1,$2,'test-only',true,now(),now())",
+    [adminId,admin.email],
   );
   const results:string[]=[];
   assert.equal(isSameOriginRequest(new Request("https://shop.example/api/admin", { headers: { origin: "https://shop.example" } })),true);
@@ -109,12 +109,16 @@ async function run() {
   assert.equal(detectImageContentType(new Uint8Array([0xff,0xd8,0xff,0xe0])),"image/jpeg");
   assert.equal(detectImageContentType(new Uint8Array([0x3c,0x73,0x76,0x67,0x3e])),null);
   results.push("same-origin admin mutation and image signature validation: PASS");
-  assert.equal(await getAdminIdentityForAuthUser(randomUUID()),null);
-  assert.deepEqual(await getAdminIdentityForAuthUser(authUserId),admin);
+  await pool.query(
+    "INSERT INTO admin_sessions(session_id,admin_id,email_otp,expires_at) VALUES ($1,$2,$3,now()+interval '1 minute')",
+    [sessionId,adminId,await adminEmailOtpEnabled()],
+  );
+  assert.equal(await getAdminIdentityForSession(randomUUID()),null);
+  assert.deepEqual(await getAdminIdentityForSession(sessionId),admin);
   await pool.query("UPDATE admins SET active=false WHERE id=$1",[adminId]);
-  assert.equal(await getAdminIdentityForAuthUser(authUserId),null);
+  assert.equal(await getAdminIdentityForSession(sessionId),null);
   await pool.query("UPDATE admins SET active=true WHERE id=$1",[adminId]);
-  results.push("admin authorization mapping and customer rejection: PASS");
+  results.push("admin-only session and revocation: PASS");
 
   assert.equal(productInputSchema.safeParse({name:"x",slug:"bad slug",description:"short",pricePaise:-1,packSizeGrams:0,ingredients:"",stockQuantity:-1,featured:false,active:true}).success,false);
   results.push("invalid product price and stock validation: PASS");

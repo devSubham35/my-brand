@@ -1,32 +1,28 @@
 # Private admin dashboard
 
-The administration area is available at `/admin`. Every protected page, Server
-Action, and admin API re-checks both the Neon Managed Auth session and an active
-row in `admins`. A normal Managed Auth user has no store permissions.
+Admin authentication is independent of storefront accounts. Apply migrations
+through 0016 and configure the [SMTP sender](customer-authentication.md#admin-invitations).
+Existing administrators who used a storefront password must select **Forgot
+password** at `/admin/login` once to set an admin password. Customer credentials
+and existing customer sessions remain unchanged.
 
 ## Initial administrator setup
 
-There is no public administrator registration page or endpoint. Run the local
-bootstrap command from a trusted terminal with database and Neon Auth access:
+Run the bootstrap command from a trusted terminal with database access.
 
 ```bash
 yarn admin:bootstrap --email owner@example.com
 ```
 
-If that email is not already a Neon Auth user, the command prompts for a new
-12-character-or-longer password without echoing it. In a non-interactive CI
-terminal, provide `ADMIN_BOOTSTRAP_PASSWORD` for that one command only; do not
-save it in `.env.local` or commit it. The password is held by Managed Auth. The
-application `admins` row stores only the Auth user UUID, normalized email and
-active flag.
-
-After bootstrap, open `/admin/login` and sign in. To revoke access without
-deleting identity history, set the administrator's `active` flag to false.
+This command sets or replaces the admin password, enables access and revokes
+previous admin sessions. It prompts for a password without echoing it. For CI,
+provide ADMIN_BOOTSTRAP_PASSWORD to that command only.
 
 ## Authorization model
 
-- Managed Auth owns credentials, sessions and password hashing.
-- The application maps the session user UUID to `admins.auth_user_id`.
+- Admins have a separate scrypt password hash and a 12-hour HTTP-only session cookie.
+- Only a digest of the session token is stored in the admin sessions table.
+- SMTP delivers admin invitations, password reset codes and optional sign-in codes.
 - Page protection redirects unauthorized visitors to `/admin/login`.
 - Server Actions and admin APIs independently reject missing or non-admin
   sessions, even when called directly.

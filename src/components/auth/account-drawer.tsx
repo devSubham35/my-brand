@@ -2,6 +2,7 @@
 
 import { gsap } from "gsap";
 import { ArrowRight, Headphones, Heart, LayoutGrid, Package, UserRound, X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -17,7 +18,7 @@ export type AuthView = "login" | "signup" | "forgot";
 type DrawerProps = {
   view: AuthView | null;
   setView: (view: AuthView | null) => void;
-  user?: { name: string };
+  user?: { name: string; image?: string | null };
   refreshSession: () => void;
   openWishlist: () => void;
 };
@@ -50,6 +51,8 @@ export function AccountDrawer({ view, setView, user, refreshSession, openWishlis
   }
 
   const name = user?.name.trim() || "Bro";
+  const [failedPhoto, setFailedPhoto] = useState<string>();
+  const photo = user?.image;
   const initials = name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
   function finish() {
     close();
@@ -62,8 +65,15 @@ export function AccountDrawer({ view, setView, user, refreshSession, openWishlis
     <Dialog open={activeView !== null} onOpenChange={open => open ? setView("login") : close()}>
       <DialogTrigger asChild>
         <Button variant="ghost" size="icon" aria-label={user ? "Open account menu" : "Sign in"}
-          className={user ? "size-10 bg-secondary text-sm" : "size-11 lg:size-10 xl:size-11"}>
-          {user ? initials : <UserRound className="size-5" />}
+          className={user ? "size-10 rounded-full" : "size-11 lg:size-10 xl:size-11"}>
+          {user ? (
+            <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-accent text-sm font-extrabold text-primary">
+              {photo && photo !== failedPhoto ? (
+                <Image src={photo} alt="" width={32} height={32} unoptimized referrerPolicy="no-referrer"
+                  className="size-full object-cover" onError={() => setFailedPhoto(photo)} />
+              ) : initials}
+            </span>
+          ) : <UserRound className="size-5" />}
         </Button>
       </DialogTrigger>
       <DialogContent

@@ -71,7 +71,10 @@ export const admins = pgTable(
     id: uuid("id").defaultRandom().primaryKey(),
     authUserId: uuid("auth_user_id"),
     email: text("email").notNull(),
+    name: text("name"),
     passwordHash: text("password_hash"),
+    invitationHash: text("invitation_hash").unique(),
+    invitationExpiresAt: timestamp("invitation_expires_at", { withTimezone: true }),
     active: boolean("active").default(true).notNull(),
     ...timestamps,
   },
@@ -80,6 +83,31 @@ export const admins = pgTable(
     uniqueIndex("admins_auth_user_id_idx").on(table.authUserId),
   ],
 );
+
+export const adminChallenges = pgTable("admin_challenges", {
+  adminId: uuid("admin_id").primaryKey().references(() => admins.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull(),
+  mode: text("mode").notNull(),
+  proofHash: text("proof_hash").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  resendAt: timestamp("resend_at", { withTimezone: true }).notNull(),
+});
+
+export const adminCodes = pgTable("admin_codes", {
+  adminId: uuid("admin_id").notNull().references(() => admins.id, { onDelete: "cascade" }),
+  purpose: text("purpose").notNull(),
+  codeHash: text("code_hash").notNull(),
+  proofHash: text("proof_hash"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  resendAt: timestamp("resend_at", { withTimezone: true }).notNull(),
+}, (table) => [uniqueIndex("admin_codes_purpose_idx").on(table.adminId, table.purpose)]);
+
+export const adminSessions = pgTable("admin_sessions", {
+  sessionId: text("session_id").primaryKey(),
+  adminId: uuid("admin_id").notNull().references(() => admins.id, { onDelete: "cascade" }),
+  emailOtp: boolean("email_otp").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
 
 export const customers = pgTable(
   "customers",
@@ -418,6 +446,7 @@ export const storeSettings = pgTable(
   {
     id: text("id").primaryKey().default("default"),
     storeName: text("store_name").default("BROS MAKHANA").notNull(),
+    adminEmailOtp: boolean("admin_email_otp").default(false).notNull(),
     contactInformation: text("contact_information").default("").notNull(),
     supportEmail: text("support_email").default("").notNull(),
     supportPhone: text("support_phone").default("").notNull(),

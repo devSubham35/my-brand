@@ -1,5 +1,6 @@
 "use client";
 
+import { FormButton, InputForm } from "@/components/ui/input-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { ArrowDown, ArrowRight, LoaderCircle, LockKeyhole, MapPin, Pencil, ShoppingBag, Truck, UserRound } from "lucide-react";
@@ -133,7 +134,7 @@ export function CheckoutForm({ customerName, customerEmail }: { customerName: st
   }
 
   return (
-    <form noValidate onSubmit={onSubmit} className="checkout-grid">
+    <InputForm noValidate onSubmit={onSubmit} className="checkout-grid">
       <FormControls disabled={isSubmitting}>
         {currentSummaryStatus === "ready" && !hasCartIssue && (
           <a href="#order-summary" className="flex items-center gap-2 rounded-2xl bg-secondary px-5 py-3 text-sm font-bold min-[960px]:hidden">
@@ -146,20 +147,20 @@ export function CheckoutForm({ customerName, customerEmail }: { customerName: st
           <section>
             <h2><UserRound /> Contact details</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label><span>Full name</span><Input autoComplete="name" placeholder="Enter your full name" className={inputClassName} {...register("fullName")} />{errors.fullName && <p className="mt-1.5 text-xs font-bold text-red-700">{errors.fullName.message}</p>}</label>
-              <label><span>Mobile number</span><Input type="tel" inputMode="numeric" autoComplete="tel" placeholder="10-digit mobile number" className={inputClassName} {...register("phone")} />{errors.phone && <p className="mt-1.5 text-xs font-bold text-red-700">{errors.phone.message}</p>}</label>
-              <label className="sm:col-span-2"><span>Account email <LockKeyhole aria-hidden="true" className="inline size-3.5" /></span><Input type="email" autoComplete="email" placeholder="Your account email" readOnly className={`${inputClassName} bg-secondary/60`} {...register("email")} />{errors.email && <p className="mt-1.5 text-xs font-bold text-red-700">{errors.email.message}</p>}</label>
+              <label><span>Full name</span><Input autoComplete="name" placeholder="Enter your full name" className={inputClassName} required {...register("fullName")} />{errors.fullName && <p className="mt-1.5 text-xs font-bold text-red-700">{errors.fullName.message}</p>}</label>
+              <label><span>Mobile number</span><Input type="tel" inputMode="numeric" autoComplete="tel" placeholder="10-digit mobile number" className={inputClassName} required {...register("phone")} />{errors.phone && <p className="mt-1.5 text-xs font-bold text-red-700">{errors.phone.message}</p>}</label>
+              <label className="sm:col-span-2"><span>Account email <LockKeyhole aria-hidden="true" className="inline size-3.5" /></span><Input type="email" autoComplete="email" placeholder="Your account email" readOnly className={`${inputClassName} bg-secondary/60`} required {...register("email")} />{errors.email && <p className="mt-1.5 text-xs font-bold text-red-700">{errors.email.message}</p>}</label>
             </div>
           </section>
           <section>
             <h2><MapPin /> Delivery address</h2>
             <div className="grid gap-4">
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                <label><span>PIN code</span><Input inputMode="numeric" autoComplete="postal-code" placeholder="6-digit PIN" className={inputClassName} {...register("postalCode")} />{errors.postalCode && <p className="mt-1.5 text-xs font-bold text-red-700">{errors.postalCode.message}</p>}</label>
-                <label><span>City</span><Input autoComplete="address-level2" placeholder="Enter your city" className={inputClassName} {...register("city")} />{errors.city && <p className="mt-1.5 text-xs font-bold text-red-700">{errors.city.message}</p>}</label>
-                <label className="col-span-2 sm:col-span-1"><span>State</span><Input autoComplete="address-level1" placeholder="Enter your state" className={inputClassName} {...register("state")} />{errors.state && <p className="mt-1.5 text-xs font-bold text-red-700">{errors.state.message}</p>}</label>
+                <label><span>PIN code</span><Input inputMode="numeric" autoComplete="postal-code" placeholder="6-digit PIN" className={inputClassName} required {...register("postalCode")} />{errors.postalCode && <p className="mt-1.5 text-xs font-bold text-red-700">{errors.postalCode.message}</p>}</label>
+                <label><span>City</span><Input autoComplete="address-level2" placeholder="Enter your city" className={inputClassName} required {...register("city")} />{errors.city && <p className="mt-1.5 text-xs font-bold text-red-700">{errors.city.message}</p>}</label>
+                <label className="col-span-2 sm:col-span-1"><span>State</span><Input autoComplete="address-level1" placeholder="Enter your state" className={inputClassName} required {...register("state")} />{errors.state && <p className="mt-1.5 text-xs font-bold text-red-700">{errors.state.message}</p>}</label>
               </div>
-              <label><span>Full delivery address</span><Textarea rows={2} autoComplete="street-address" placeholder="House number, street, area and locality" className="mt-2 h-24 field-sizing-fixed resize-none overflow-y-auto rounded-xl border-primary/15 bg-white px-4 py-3 focus-visible:border-primary focus-visible:ring-accent/40" {...register("address")} />{errors.address && <p className="mt-1.5 text-xs font-bold text-red-700">{errors.address.message}</p>}</label>
+              <label><span>Full delivery address</span><Textarea rows={2} autoComplete="street-address" placeholder="House number, street, area and locality" className="mt-2 h-24 field-sizing-fixed resize-none overflow-y-auto rounded-xl border-primary/15 bg-white px-4 py-3 focus-visible:border-primary focus-visible:ring-accent/40" required {...register("address")} />{errors.address && <p className="mt-1.5 text-xs font-bold text-red-700">{errors.address.message}</p>}</label>
               <label><span>Landmark <span className="font-medium normal-case tracking-normal text-muted-foreground">(optional)</span></span><Input placeholder="Nearby landmark" className={inputClassName} {...register("landmark")} />{errors.landmark && <p className="mt-1.5 text-xs font-bold text-red-700">{errors.landmark.message}</p>}</label>
             </div>
           </section>
@@ -202,13 +203,13 @@ export function CheckoutForm({ customerName, customerEmail }: { customerName: st
           )}
           {currentSummaryStatus === "ready" && hasCartIssue && <p className="mt-5 rounded-xl bg-red-100 p-3 text-xs font-bold leading-5 text-red-900">Your bag contains an unavailable item or quantity. Return to your bag to update it.</p>}
           {orderError && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-900">{orderError}</p>}
-          <Button type="submit" variant="lime" size="lg" className="mt-6 w-full" disabled={isSubmitting || currentSummaryStatus !== "ready" || hasCartIssue || items.length === 0}>
+          <FormButton type="submit" variant="lime" size="lg" className="mt-6 w-full" disabled={isSubmitting || currentSummaryStatus !== "ready" || hasCartIssue || items.length === 0}>
             {isSubmitting ? <><LoaderCircle className="size-4 animate-spin" />Creating order…</> : <>Create order <ArrowRight className="size-4" /></>}
-          </Button>
+          </FormButton>
           <p className="mt-4 text-center text-sm font-bold"><LockKeyhole className="mr-1 inline size-4" /> Payment is on the next step.</p>
           <p className="mt-2 text-center text-xs leading-5 text-white/75">We verify your total and reserve your items when you create the order.</p>
         </aside>
       </FormControls>
-    </form>
+    </InputForm>
   );
 }

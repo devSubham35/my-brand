@@ -46,6 +46,7 @@ function Button({
 
   return (
     <Component
+      data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />

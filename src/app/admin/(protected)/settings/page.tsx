@@ -1,9 +1,10 @@
 import { SettingsForm } from "@/components/admin/settings-form";
+import { AdminSignInSettings } from "@/components/admin/admin-sign-in-settings";
 import { Notice } from "@/components/common/page-header";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { requireAdminPage } from "@/server/admin/auth";
+import { adminEmailOtpEnabled, requireAdminPage } from "@/server/admin/auth";
 import { getStoreSettings } from "@/server/admin/service";
 
 export const dynamic = "force-dynamic";
@@ -52,7 +53,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <h2 className="font-black sm:col-span-2">Store operations</h2>
           <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="store-name">Store name</Label>
-            <Input id="store-name" className={fieldClassName} name="storeName" defaultValue={settings.store_name} />
+            <Input id="store-name" className={fieldClassName} required name="storeName" defaultValue={settings.store_name} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="shipping-charge">Default shipping (₹)</Label>
@@ -70,7 +71,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </div>
           <div className="space-y-2">
             <Label htmlFor="low-stock">Low-stock threshold</Label>
-            <Input id="low-stock" className={fieldClassName} name="lowStockThreshold" type="number" min="0" defaultValue={settings.low_stock_threshold} />
+            <Input id="low-stock" className={fieldClassName} required name="lowStockThreshold" type="number" min="0" defaultValue={settings.low_stock_threshold} />
           </div>
           <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="announcement">Store announcement</Label>
@@ -79,6 +80,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </div>
         </section>
       </SettingsForm>
+      <div className="grid gap-6 xl:grid-cols-2">
+        <AdminSignInSettings enabled={await adminEmailOtpEnabled()} />
+      </div>
     </>
   );
 }

@@ -103,7 +103,7 @@ function WishlistDrawerContents({ closeDrawer }: { closeDrawer: () => void }) {
 
   return (
     <>
-      <div className="themed-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
         {productsQuery.data.products.map((product) => {
           const hasDiscount = product.compareAtPricePaise !== null && product.compareAtPricePaise > product.pricePaise;
           const discountPercent = hasDiscount

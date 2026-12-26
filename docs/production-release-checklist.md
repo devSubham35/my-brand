@@ -59,7 +59,7 @@ secret as the webhook secret.
 | Item | Status | Evidence | Remaining action | Owner action required |
 | --- | --- | --- | --- | --- |
 | No public admin registration | PASS | Admin access requires an active application mapping; bootstrap is a local script | Preserve this model | No |
-| Initial bootstrap implementation | PASS | `yarn admin:bootstrap --email ...` uses Managed Auth and stores no password in application tables | Run once with the real owner email | Yes |
+| Initial bootstrap implementation | PASS | `yarn admin:bootstrap --email ...` stores an independent admin password hash | Run once with the real owner email | Yes |
 | Real admin login and logout | BLOCKED | No production administrator/browser session was supplied during this audit | Bootstrap owner and test login, reload, logout and session expiry | Yes |
 | Protected pages | PASS | Every protected page and its layout require an active mapping before data access; all ten signed-out routes returned 307 with no child query errors | Repeat against Preview deployment | Yes |
 | Admin APIs | PASS | APIs require a session, active admin mapping and same-origin mutation | Repeat an unauthorized direct request in Preview | Yes |

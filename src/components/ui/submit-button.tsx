@@ -1,11 +1,10 @@
 "use client";
 
+import { FormButton } from "@/components/ui/input-form";
 import { LoaderCircle } from "lucide-react";
 import { useFormStatus } from "react-dom";
 
-import { Button } from "@/components/ui/button";
-
-type SubmitButtonProps = React.ComponentProps<typeof Button> & {
+type SubmitButtonProps = React.ComponentProps<typeof FormButton> & {
   pendingLabel?: string;
 };
 
@@ -18,13 +17,13 @@ export function SubmitButton({
   const { pending } = useFormStatus();
 
   return (
-    <Button type="submit" disabled={disabled || pending} aria-busy={pending} {...props}>
+    <FormButton type="submit" disabled={disabled || pending} aria-busy={pending} {...props}>
       {pending ? (
         <>
           <LoaderCircle className="size-4 animate-spin" />
           {pendingLabel}
         </>
       ) : children}
-    </Button>
+    </FormButton>
   );
 }

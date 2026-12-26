@@ -92,6 +92,41 @@
       "when": 1798289758853,
       "tag": "0012_public_contact_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798292931495,
+      "tag": "0013_admin_email_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798294922219,
+      "tag": "0014_admin_password_challenge",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798300225897,
+      "tag": "0015_admin_invitations",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798302284658,
+      "tag": "0016_admin_only_codes",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798308223930,
+      "tag": "0017_admin_display_name",
+      "breakpoints": true
     }
   ]
 }

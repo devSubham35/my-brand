@@ -130,7 +130,7 @@ function CartDrawerContents({ closeDrawer }: { closeDrawer: () => void }) {
           <strong className="text-base font-black">{formatPrice(totalSavingsPaise)}</strong>
         </div>
       )}
-      <div className="themed-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
         {availableLines.map(({ product, quantity }) => {
           const maxQuantity = Math.min(MAX_CART_QUANTITY, product.stockQuantity);
           const hasDiscount = product.compareAtPricePaise !== null && product.compareAtPricePaise > product.pricePaise;

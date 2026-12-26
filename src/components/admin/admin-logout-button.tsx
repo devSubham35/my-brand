@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { ConfirmationDialog } from "@/components/common/confirmation-dialog";
-import { authClient } from "@/lib/auth/client";
+import { adminSignOut } from "@/app/admin/access-actions";
 
 export function AdminLogoutButton() {
   const router = useRouter();
@@ -18,7 +18,7 @@ export function AdminLogoutButton() {
       pendingLabel="Signing out…"
       onConfirm={async () => {
         try {
-          await authClient.signOut();
+          await adminSignOut();
           toast.success("Signed out successfully.");
           router.replace("/admin/login");
           router.refresh();
