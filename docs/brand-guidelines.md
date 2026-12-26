@@ -15,17 +15,12 @@ Do not alter the spelling, punctuation or wording of the approved name and tagli
 
 | Use | Asset | Notes |
 | --- | --- | --- |
-| Website/header/footer | `public/brand/bros-makhana-horizontal.png` | Approved transparent source logo; preserve aspect ratio. |
-| Compact UI/app mark | `public/brand/bros-makhana-icon.png` | 512 px transparent PNG. |
-| Scalable compact mark | `public/brand/bros-makhana-icon.svg` | Use where vector output is supported. |
+| Website and admin logo | `public/brand-assets/Makhana Bros’ Snack Logo.png` | Current transparent logo. Preserve its aspect ratio. |
 | Browser favicon | `src/app/icon.png` | 64 px transparent PNG. |
 | Apple touch icon | `src/app/apple-icon.png` | 180 px transparent PNG. |
 | Social profile image | `public/brand/bros-makhana-social.png` | Square launch profile artwork with the approved logo. |
-| Generated social background | `public/brand/bros-social-background.png` | Text-free artwork for future approved social layouts. |
 
-The original approved asset remains at `public/images/assets/brand_logo.png`.
-
-The approved artwork includes an `®` symbol. **Owner/legal verification is required** that the relevant mark is registered and the symbol may be used in the intended classes and territories. Replace it with an approved non-`®` master before launch if that right is not confirmed.
+For any legacy artwork that includes an `®` symbol, **owner/legal verification is required** that the relevant mark is registered and the symbol may be used in the intended classes and territories. Replace it with an approved non-`®` master before launch if that right is not confirmed.
 
 ### Usage rules
 

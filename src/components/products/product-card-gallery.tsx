@@ -30,16 +30,16 @@ export function ProductCardGallery({ images, productName, productHref, priority 
   };
 
   return (
-    <div className="relative aspect-[5/4] overflow-hidden bg-secondary">
+    <div className="relative aspect-square overflow-hidden bg-secondary">
       <Link data-gallery-link href={productHref} className="absolute inset-0 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-accent">
         <ProductImage
           key={currentImage.url}
           src={currentImage.url}
           alt={currentImage.alt || `${productName} product image`}
           fill
-          priority={priority && currentIndex === 0}
+          loading={priority && currentIndex === 0 ? "eager" : "lazy"}
           sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, (max-width: 1279px) 33vw, 25vw"
-          className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.035]"
+          className="object-contain p-3 transition-transform duration-500 ease-out group-hover:scale-[1.035] sm:p-4"
         />
       </Link>
 

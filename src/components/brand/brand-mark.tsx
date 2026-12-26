@@ -1,5 +1,6 @@
 import Image from "next/image";
 
+import brandLogo from "../../../public/brand-assets/Makhana Bros’ Snack Logo.png";
 import { cn } from "@/lib/utils";
 
 type BrandMarkProps = {
@@ -8,22 +9,13 @@ type BrandMarkProps = {
 };
 
 export function BrandMark({ className, compact = false }: BrandMarkProps) {
-  return compact ? (
+  return (
     <Image
-      src="/brand/bros-makhana-icon.png"
-      alt="BROS MAKHANA"
-      width={512}
-      height={512}
-      className={cn("size-10 object-contain", className)}
-    />
-  ) : (
-    <Image
-      src="/assets/brand_logo.png"
+      src={brandLogo}
       alt="BROS MAKHANA — SNACK LIKE A BRO."
-      width={1616}
-      height={973}
-      className={cn("h-12 w-auto object-contain", className)}
-      priority
+      sizes={compact ? "44px" : "80px"}
+      className={cn(compact ? "size-10 shrink-0 object-contain" : "h-12 w-auto object-contain", className)}
+      loading="eager"
     />
   );
 }

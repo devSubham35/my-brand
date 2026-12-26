@@ -195,12 +195,18 @@ export async function getDashboard(rangeDays: 7 | 30 | 90 | null) {
 export async function listAdminProducts(search = "", status = "all") {
   const normalized = `%${search.trim()}%`;
   return (await pool.query<{
-    id: string; name: string; slug: string; sku: string | null;
+    id: string; name: string; slug: string; sku: string | null; image_id: string | null;
     price_paise: number; compare_at_price_paise: number | null; stock_quantity: number;
     active: boolean; featured: boolean; reserved_quantity: number; updated_at: Date;
   }>(
     `SELECT p.id, p.name, p.slug, p.sku, p.price_paise,
             p.compare_at_price_paise, p.stock_quantity, p.active, p.featured,
+            (
+              SELECT i.id FROM product_images i
+               WHERE i.product_id = p.id
+               ORDER BY i.is_primary DESC, i.position, i.id
+               LIMIT 1
+            ) AS image_id,
             COALESCE(sum(r.quantity) FILTER (
               WHERE r.released_at IS NULL AND r.consumed_at IS NULL AND r.expires_at > now()
             ), 0)::int AS reserved_quantity,

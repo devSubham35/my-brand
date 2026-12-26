@@ -1,13 +1,16 @@
 "use client";
 
-import { Pencil } from "lucide-react";
+import { ImageIcon, Pencil } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 
 import { StatusBadge as StatusChip } from "@/components/common/page-header";
 import { ProductStatusToggle } from "@/components/admin/product-status-toggle";
 import { CopyableText } from "@/components/common/copyable-text";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { formatPrice } from "@/lib/format";
 
 export type AdminProductRow = {
@@ -15,6 +18,7 @@ export type AdminProductRow = {
   name: string;
   slug: string;
   sku: string | null;
+  imageId: string | null;
   pricePaise: number;
   compareAtPricePaise: number | null;
   stockQuantity: number;
@@ -22,7 +26,46 @@ export type AdminProductRow = {
   active: boolean;
 };
 
+function ProductImagePreview({ imageId, name }: Pick<AdminProductRow, "imageId" | "name">) {
+  const [unavailable, setUnavailable] = useState(false);
+  if (!imageId || unavailable) {
+    return (
+      <span className="grid size-11 place-items-center rounded-md border border-dashed border-primary/15 text-muted-foreground">
+        <ImageIcon className="size-4" aria-hidden="true" />
+        <span className="sr-only">{imageId ? "Image unavailable" : "No product image"}</span>
+      </span>
+    );
+  }
+
+  const src = `/api/admin/product-images/${imageId}`;
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <button
+          type="button"
+          aria-label={`Preview image of ${name}`}
+          className="grid size-11 cursor-zoom-in place-items-center rounded-md border border-primary/10 bg-muted/30 p-0.5 hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <Image src={src} alt="" width={40} height={40} className="size-10 object-contain" unoptimized onError={() => setUnavailable(true)} />
+        </button>
+      </DialogTrigger>
+      <DialogContent aria-describedby={undefined}>
+        <DialogTitle className="pr-8">{name}</DialogTitle>
+        <div className="relative h-[min(70dvh,32rem)] overflow-hidden rounded-lg bg-muted/30">
+          <Image src={src} alt={`${name} product image`} fill className="object-contain" unoptimized />
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 const productColumns: DataTableColumn<AdminProductRow>[] = [
+  {
+    id: "image",
+    header: "Image",
+    headerClassName: "w-20",
+    cell: (product) => <ProductImagePreview key={product.imageId} imageId={product.imageId} name={product.name} />,
+  },
   { id: "product", header: "Product", sortValue: (product) => product.name, cell: (product) => <><b className="text-primary">{product.name}</b><small className="block text-muted-foreground">{product.sku ?? product.slug}</small></> },
   { id: "price", header: "Price", sortValue: (product) => product.pricePaise, cell: (product) => <span className="flex items-baseline gap-2"><strong>{formatPrice(product.pricePaise)}</strong>{product.compareAtPricePaise !== null && <del className="text-xs text-muted-foreground">{formatPrice(product.compareAtPricePaise)}</del>}</span> },
   { id: "physical", header: "Physical", sortValue: (product) => product.stockQuantity, cell: (product) => product.stockQuantity },
@@ -60,7 +103,7 @@ const productColumns: DataTableColumn<AdminProductRow>[] = [
 ];
 
 export function ProductsDataTable({ data }: { data: AdminProductRow[] }) {
-  return <DataTable caption="Product catalogue" columns={productColumns} data={data} emptyMessage="No products match these filters." getRowId={(row) => row.id} className="min-w-[880px]" />;
+  return <DataTable caption="Product catalogue" columns={productColumns} data={data} emptyMessage="No products match these filters." getRowId={(row) => row.id} className="min-w-[960px]" />;
 }
 
 export type AdminOrderRow = {

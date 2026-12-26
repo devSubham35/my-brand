@@ -218,7 +218,7 @@ function ProductImageManagerContent({ productId, images }: { productId: string; 
         <div className="mt-3 grid grid-cols-2 gap-3">
           {images.map((image) => (
             <div key={image.id} className="relative overflow-hidden rounded-lg border border-primary/10">
-              <Image src={`/api/product-images/${image.id}`} alt={image.alt_text} width={180} height={180} className="aspect-square w-full object-cover" unoptimized />
+              <Image src={`/api/admin/product-images/${image.id}`} alt={image.alt_text} width={180} height={180} className="aspect-square w-full object-contain" unoptimized />
               {image.is_primary ? (
                 <span className="absolute left-2 top-2 rounded-md bg-accent px-2 py-1 text-[0.6rem] font-black uppercase text-primary">Primary</span>
               ) : (

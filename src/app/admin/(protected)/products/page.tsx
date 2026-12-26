@@ -30,7 +30,18 @@ export default async function ProductsAdminPage({ searchParams }: {
     <PageHeader title="Products" action={<AddProductButton />} />
     <Notice error={query.error} saved={query.saved} />
     <ProductFilters key={`${search}:${status}`} initialSearch={search} initialStatus={status} />
-    <ProductsDataTable data={products.map((product) => ({ id: product.id, name: product.name, slug: product.slug, sku: product.sku, pricePaise: product.price_paise, compareAtPricePaise: product.compare_at_price_paise, stockQuantity: product.stock_quantity, reservedQuantity: product.reserved_quantity, active: product.active }))} />
+    <ProductsDataTable data={products.map((product) => ({
+      id: product.id,
+      name: product.name,
+      slug: product.slug,
+      sku: product.sku,
+      imageId: product.image_id,
+      pricePaise: product.price_paise,
+      compareAtPricePaise: product.compare_at_price_paise,
+      stockQuantity: product.stock_quantity,
+      reservedQuantity: product.reserved_quantity,
+      active: product.active,
+    }))} />
     {createProduct && (
       <ProductEditDrawer title="Add Product" description="Create a product and configure its storefront visibility." actionsId="product-create-actions">
         <AddProductForm />

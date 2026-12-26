@@ -9,6 +9,37 @@ import { isSameOriginRequest } from "@/server/admin/request-security";
 
 export const runtime = "nodejs";
 
+export async function GET(
+  _request: Request,
+  context: RouteContext<"/api/admin/product-images/[imageId]">,
+) {
+  try {
+    await requireAdmin();
+    const parsed = z.uuid().safeParse((await context.params).imageId);
+    if (!parsed.success) return new Response("Not found", { status: 404 });
+
+    const { rows } = await pool.query<{ object_key: string }>(
+      "SELECT object_key FROM product_images WHERE id=$1",
+      [parsed.data],
+    );
+    if (!rows[0]) return new Response("Not found", { status: 404 });
+
+    const file = await productFiles.download(rows[0].object_key);
+    return new Response(await file.arrayBuffer(), {
+      headers: {
+        "content-type": file.type || "application/octet-stream",
+        "cache-control": "private, no-store",
+        "x-content-type-options": "nosniff",
+      },
+    });
+  } catch (error: unknown) {
+    if (error instanceof AdminAuthorizationError) {
+      return new Response("Unauthorized", { status: error.status });
+    }
+    return new Response("Image unavailable", { status: 500 });
+  }
+}
+
 export async function DELETE(
   request: Request,
   context: RouteContext<"/api/admin/product-images/[imageId]">,
