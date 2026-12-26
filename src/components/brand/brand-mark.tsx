@@ -18,10 +18,10 @@ export function BrandMark({ className, compact = false }: BrandMarkProps) {
     />
   ) : (
     <Image
-      src="/brand/bros-makhana-horizontal.webp"
+      src="/assets/brand_logo.png"
       alt="BROS MAKHANA — SNACK LIKE A BRO."
-      width={1200}
-      height={400}
+      width={1616}
+      height={973}
       className={cn("h-12 w-auto object-contain", className)}
       priority
     />

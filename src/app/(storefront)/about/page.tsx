@@ -23,7 +23,7 @@ export default function AboutPage() {
         },
         {
           title: "Our visual identity",
-          content: <><p>Lime brings the energy. Forest green brings the confidence. Off-white keeps the product and information easy to read.</p><Image src="/brand/bros-makhana-horizontal.webp" alt="BROS MAKHANA — SNACK LIKE A BRO." width={1200} height={400} className="mt-6 h-auto w-full max-w-xl rounded-2xl bg-primary p-5" /></>,
+          content: <><p>Lime brings the energy. Forest green brings the confidence. Off-white keeps the product and information easy to read.</p><Image src="/assets/brand_logo.png" alt="BROS MAKHANA — SNACK LIKE A BRO." width={1616} height={973} className="mt-6 h-auto w-full max-w-xl rounded-2xl bg-primary p-5" /></>,
         },
         {
           title: "Launch promise",
