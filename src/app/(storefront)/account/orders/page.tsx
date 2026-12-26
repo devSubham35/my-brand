@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, History, Truck, PackageCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
 import { redirect } from "next/navigation";
 import { orderHistory, ordersPerPage, type HistoryQuery } from "@/lib/order-history";
 import { OrdersTable } from "@/components/account/orders-table";
+import { OrderDetails } from "@/components/account/order-details";
 import { getCustomerOrders } from "@/server/customer/account-service";
 import { requireCustomerPage } from "@/server/customer/auth";
 
 export const metadata: Metadata = { title: "My orders", robots: { index: false, follow: false } };
 
-export default async function CustomerOrdersPage({ searchParams }: { searchParams: Promise<HistoryQuery> }) {
-  const { page, past, search } = orderHistory(await searchParams);
+export default async function CustomerOrdersPage({ searchParams }: { searchParams: Promise<HistoryQuery & { order?: string }> }) {
+  const query = await searchParams;
+  const { page, past, search } = orderHistory(query);
   const url = "/account/orders";
   const customer = await requireCustomerPage(url + search());
   const offset = (page - 1) * ordersPerPage;
@@ -24,20 +26,32 @@ export default async function CustomerOrdersPage({ searchParams }: { searchParam
   const pages = Math.ceil(total / ordersPerPage);
   if (page > 1 && !orders.length) redirect(url + search(1));
   return (
-    <div>
-      <div className="account-heading">
+    <div className="account-history">
+      <OrderDetails reference={query.order} returnTo={url + search()} authUserId={customer.authUserId} />
+      <header className="crew-banner delivery-banner">
+        <p><PackageCheck /> Snack tracker</p>
         <h1>My orders</h1>
-        {total > 0 && (
-          <span>{total} {total === 1 ? "order" : "orders"}</span>
-        )}
-      </div>
+        <div className="delivery-art" aria-hidden="true"><Truck /></div>
+      </header>
       <nav className="order-tabs" aria-label="Filter orders">
         <Link href={url} aria-current={!past ? "page" : undefined}>All orders</Link>
         <Link href={url + search(1, true)} aria-current={past ? "page" : undefined}>Past orders</Link>
+        <span className="ml-auto self-center text-xs font-bold">{total} {total === 1 ? "order" : "orders"}</span>
       </nav>
-      {past && <p className="mb-5 text-sm text-muted-foreground">Delivered, cancelled and expired orders</p>}
+      {past && total > 0 && <p className="mb-5 text-sm text-muted-foreground">Delivered, cancelled and expired orders</p>}
       {past && !total ? (
-        <p className="rounded-3xl bg-card p-8 font-bold">No past orders yet.</p>
+        <section className="flex flex-wrap items-center gap-4 rounded-2xl border border-primary/10 bg-[#fff8ed] p-5 sm:p-6">
+          <span className="grid size-14 place-items-center rounded-full bg-[#ffdfad]">
+            <History aria-hidden="true" className="size-7" />
+          </span>
+          <div className="flex-[1_1_18rem]">
+            <h2 className="text-lg font-extrabold tracking-tight">No past orders yet</h2>
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Delivered, cancelled and expired orders will appear here.</p>
+          </div>
+          <Link href={url} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-white hover:bg-[#533022]">
+            View all orders <ArrowRight aria-hidden="true" size={16} />
+          </Link>
+        </section>
       ) : !total ? (
         <div className="empty-bag">
           <Image src="/images/bros-pudina.webp" width={1254} height={1254} sizes="(max-width: 760px) 68vw, 300px" alt="" />
@@ -52,7 +66,7 @@ export default async function CustomerOrdersPage({ searchParams }: { searchParam
           orders={orders}
           label={past ? "Past orders" : "All orders"}
           offset={offset}
-          historyQuery={search()}
+          returnTo={url + search()}
         />
       )}
       {pages > 1 && (

@@ -58,7 +58,7 @@ export async function POST(request: Request) {
     }
 
     const order = await createCheckoutOrder(
-      { ...parsed.data, email: customer.email },
+      parsed.data,
       idempotencyResult.data,
       customer,
     );

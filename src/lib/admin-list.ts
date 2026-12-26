@@ -51,6 +51,16 @@ export function filterValue(field: FilterField, value: unknown) {
   return field.options.find(([id]) => id === value)?.[0] ?? field.options[0][0];
 }
 
+export function orderListHref(params: URLSearchParams, orderId?: string) {
+  const next = new URLSearchParams();
+  for (const key of ["q", "status", "payment", "sort", "column", "page", "pageSize"]) {
+    const value = params.get(key);
+    if (value) next.set(key, value);
+  }
+  if (orderId) next.set("order", orderId);
+  return next.size ? "/admin/orders?" + next : "/admin/orders";
+}
+
 export function productListHref(params: URLSearchParams, drawer?: { create: string } | { edit: string }) {
   const next = new URLSearchParams(params);
   for (const key of ["edit", "create", "error", "saved"]) next.delete(key);

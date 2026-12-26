@@ -1,13 +1,14 @@
 "use client";
 
-import { Pencil } from "lucide-react";
+import { Eye, Pencil } from "lucide-react";
 import { ProductImage } from "@/components/products/product-image";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { productListHref } from "@/lib/admin-list";
+import { orderListHref, productListHref } from "@/lib/admin-list";
 import { useState } from "react";
 
+import { OrderStatus } from "@/components/account/order-status";
 import { StatusBadge as StatusChip } from "@/components/common/page-header";
 import { ProductStatusToggle } from "@/components/admin/product-status-toggle";
 import { CopyableText } from "@/components/common/copyable-text";
@@ -164,14 +165,25 @@ export type AdminOrderRow = {
   createdAt: string;
 };
 
+function ViewOrderLink({ order }: { order: AdminOrderRow }) {
+  const params = useSearchParams();
+  return (
+    <Button asChild size="sm" variant="outline" className="h-8 min-h-8 gap-1.5 border px-3 text-xs">
+      <Link href={orderListHref(params, order.id)} prefetch={false} scroll={false} aria-label={`View order ${order.reference}`}>
+        <Eye className="size-3.5" aria-hidden /> View
+      </Link>
+    </Button>
+  );
+}
+
 const orderColumns: DataTableColumn<AdminOrderRow>[] = [
   { id: "reference", header: "Reference", sortValue: (order) => order.reference, className: "font-black text-primary", cell: (order) => <CopyableText value={order.reference} label="Copy order reference" /> },
   { id: "customer", header: "Customer", sortValue: (order) => order.customerName, cell: (order) => <><b>{order.customerName}</b><small className="block text-muted-foreground">{order.customerPhone}</small></> },
-  { id: "order", header: "Order", sortValue: (order) => order.status, cell: (order) => <StatusChip value={order.status} /> },
-  { id: "payment", header: "Payment", sortValue: (order) => order.paymentStatus, cell: (order) => <StatusChip value={order.paymentStatus} /> },
+  { id: "order", header: "Order status", className: "whitespace-nowrap", sortValue: (order) => order.status, cell: (order) => <OrderStatus value={order.status} /> },
+  { id: "payment", header: "Payment status", className: "whitespace-nowrap", sortValue: (order) => order.paymentStatus, cell: (order) => <OrderStatus value={order.paymentStatus} /> },
   { id: "total", header: "Total", sortValue: (order) => order.totalPaise, className: "font-bold", cell: (order) => formatPrice(order.totalPaise) },
   { id: "date", header: "Date", sortValue: (order) => order.createdAt, cell: (order) => new Date(order.createdAt).toLocaleDateString("en-IN") },
-  { id: "actions", header: <span className="sr-only">Actions</span>, cell: (order) => <Button asChild size="sm" variant="outline"><Link href={`/admin/orders/${order.id}`}>View</Link></Button> },
+  { id: "actions", header: "Action", cell: (order) => <ViewOrderLink order={order} /> },
 ];
 
 export function OrdersDataTable({ data }: { data: AdminOrderRow[] }) {

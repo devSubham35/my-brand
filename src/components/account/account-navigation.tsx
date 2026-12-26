@@ -8,7 +8,7 @@ const links = [
   ["Overview", "/account", LayoutGrid],
   ["Orders", "/account/orders", Package],
   ["Profile", "/account/profile", UserRound],
-  ["Help", "/contact", Headphones],
+  ["Help", "/account/help", Headphones],
 ] as const;
 
 export function AccountNavigation() {

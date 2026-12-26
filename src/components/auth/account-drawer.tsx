@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ForgotPasswordForm, LoginForm, SignupForm } from "./customer-auth-forms";
 import { CustomerLogoutButton } from "./customer-logout-button";
+import { WelcomeDialog } from "./welcome-dialog";
 
 export type AuthView = "login" | "signup" | "forgot";
 type DrawerProps = {
@@ -32,6 +33,9 @@ const screens = {
 export function AccountDrawer({ view, setView, user, refreshSession, openWishlist }: DrawerProps) {
   const router = useRouter();
   const query = useSearchParams();
+  const [greeting, setGreeting] = useState<"login" | "signup" | null>(null);
+  const callback = query.get("welcome");
+  const welcome = greeting ?? (user && (callback === "login" || callback === "signup") ? callback : null);
   const auth = query.get("auth");
   const linkedView = auth === "login" || auth === "signup" ? auth : null;
   const activeView = view ?? linkedView;
@@ -54,14 +58,16 @@ export function AccountDrawer({ view, setView, user, refreshSession, openWishlis
   const [failedPhoto, setFailedPhoto] = useState<string>();
   const photo = user?.image;
   const initials = name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
-  function finish() {
+  function finish(kind?: "login" | "signup") {
     close();
+    if (kind) setGreeting(kind);
     refreshSession();
     if (!user && next) router.replace(next);
     if (!user) router.refresh();
   }
 
   return (
+    <>
     <Dialog open={activeView !== null} onOpenChange={open => open ? setView("login") : close()}>
       <DialogTrigger asChild>
         <Button variant="ghost" size="icon" aria-label={user ? "Open account menu" : "Sign in"}
@@ -106,6 +112,17 @@ export function AccountDrawer({ view, setView, user, refreshSession, openWishlis
         )}
       </DialogContent>
     </Dialog>
+    {welcome && (
+      <WelcomeDialog kind={welcome} name={user?.name} onDismiss={() => {
+        setGreeting(null);
+        if (callback) {
+          const url = new URL(window.location.href);
+          url.searchParams.delete("welcome");
+          window.history.replaceState(null, "", url);
+        }
+      }} />
+    )}
+    </>
   );
 }
 
@@ -113,7 +130,7 @@ function AuthScreens({ initialView, next, oauthError, onAuthenticated }: {
   initialView: AuthView;
   next?: string;
   oauthError?: string;
-  onAuthenticated: () => void;
+  onAuthenticated: (kind: "login" | "signup") => void;
 }) {
   const [screen, setScreen] = useState(initialView);
   const content = useRef<HTMLDivElement>(null);
@@ -142,8 +159,8 @@ function AuthScreens({ initialView, next, oauthError, onAuthenticated }: {
     <div ref={content} className={screen === "login" ? "login-screen" : undefined}>
       <DialogTitle tabIndex={-1} className="outline-none">{title} <em>{accent}</em></DialogTitle>
       <DialogDescription className="mb-7 mt-3 text-sm leading-6 text-primary/80">{description}</DialogDescription>
-      {screen === "login" && <LoginForm next={next} oauthError={oauthError} onAuthenticated={onAuthenticated} onForgot={() => setScreen("forgot")} onSignup={() => setScreen("signup")} />}
-      {screen === "signup" && <SignupForm onAuthenticated={onAuthenticated} />}
+      {screen === "login" && <LoginForm next={next} oauthError={oauthError} onAuthenticated={() => onAuthenticated("login")} onForgot={() => setScreen("forgot")} onSignup={() => setScreen("signup")} />}
+      {screen === "signup" && <SignupForm onAuthenticated={() => onAuthenticated("signup")} />}
       {screen === "forgot" && <ForgotPasswordForm />}
       {screen !== "login" && (
         <div className="auth-switch">

@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { connection } from "next/server";
-import { eq } from "drizzle-orm";
-import { z } from "zod";
 
 import productShowcase from "../../../../public/brand-assets/product-showcase.png";
+import { getSupportDetails } from "@/data/support";
 import { ContentPage } from "@/components/content/content-page";
-import { db } from "@/db";
-import { storeSettings } from "@/db/schema";
 
 export const metadata: Metadata = {
   title: "Contact us",
@@ -16,24 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ContactPage() {
-  await connection();
-  const [settings] = await db
-    .select({
-      email: storeSettings.supportEmail,
-      phone: storeSettings.supportPhone,
-      hours: storeSettings.supportHours,
-      correspondence: storeSettings.contactInformation,
-      instructions: storeSettings.supportInstructions,
-    })
-    .from(storeSettings)
-    .where(eq(storeSettings.id, "default"));
-
-  const email = z.email().safeParse(settings?.email.trim()).data;
-  const phone = settings?.phone.trim().replace(/^([6-9]\d{4})(\d{5})$/, "+91 $1 $2");
-  const dialNumber = phone?.replace(/[\s().-]/g, "");
-  const hours = settings?.hours.trim();
-  const correspondence = settings?.correspondence.trim();
-  const instructions = settings?.instructions.trim();
+  const { email, phone, dialNumber, hours, correspondence, instructions } = await getSupportDetails();
   const linkClassName = "break-words font-bold text-primary underline underline-offset-4 hover:text-primary/70";
 
   return (

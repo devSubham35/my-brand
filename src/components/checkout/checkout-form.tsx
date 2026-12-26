@@ -149,7 +149,11 @@ export function CheckoutForm({ customerName, customerEmail }: { customerName: st
             <div className="grid gap-4 sm:grid-cols-2">
               <label><span>Full name</span><Input autoComplete="name" placeholder="Enter your full name" className={inputClassName} required {...register("fullName")} />{errors.fullName && <p className="mt-1.5 text-xs font-bold text-red-700">{errors.fullName.message}</p>}</label>
               <label><span>Mobile number</span><Input type="tel" inputMode="numeric" autoComplete="tel" placeholder="10-digit mobile number" className={inputClassName} required {...register("phone")} />{errors.phone && <p className="mt-1.5 text-xs font-bold text-red-700">{errors.phone.message}</p>}</label>
-              <label className="sm:col-span-2"><span>Account email <LockKeyhole aria-hidden="true" className="inline size-3.5" /></span><Input type="email" autoComplete="email" placeholder="Your account email" readOnly className={`${inputClassName} bg-secondary/60`} required {...register("email")} />{errors.email && <p className="mt-1.5 text-xs font-bold text-red-700">{errors.email.message}</p>}</label>
+              <label className="sm:col-span-2">
+                <span>Email for this order</span>
+                <Input type="email" autoComplete="email" placeholder="Enter email address" className={inputClassName} required {...register("email")} />
+                {errors.email && <p className="mt-1.5 text-xs font-bold text-red-700">{errors.email.message}</p>}
+              </label>
             </div>
           </section>
           <section>

@@ -68,7 +68,7 @@ export function SiteHeader({ shopProducts }: { shopProducts: ShopProductLink[] }
         <nav className="hidden items-center justify-center lg:flex" aria-label="Main navigation">
           {navigation.map((item) => {
             const active = isStorefrontNavigationActive(item, pathname, activeHash);
-            if (item.hasShopMenu) {
+            if (item.hasShopMenu && shopProducts.length > 0) {
               return (
                 <DropdownMenu key={item.id}>
                   <DropdownMenuTrigger asChild>
@@ -133,7 +133,7 @@ export function SiteHeader({ shopProducts }: { shopProducts: ShopProductLink[] }
                   <div className="border-y border-white/10">
                     {navigation.map((item, index) => {
                       const active = isStorefrontNavigationActive(item, pathname, activeHash);
-                      if (item.hasShopMenu) {
+                      if (item.hasShopMenu && shopProducts.length > 0) {
                         return (
                           <div key={item.id} className={cn(index > 0 && "border-t border-white/10")}>
                             <button type="button" className={cn(mobileNavLinkClass, active && "text-accent")} aria-current={active ? "page" : undefined} aria-expanded={mobileShopOpen} aria-controls="mobile-shop-links" onClick={() => setMobileShopOpen((open) => !open)}>

@@ -22,12 +22,31 @@ export function useCopyFeedback() {
   return { copy, message, copied: message === "Copied!" };
 }
 
-export function CopyableText({ value, label = "Copy value", displayValue }: {
+export function CopyableText({ value, label = "Copy value", displayValue, inline = false }: {
   value: string;
   label?: string;
   displayValue?: string;
+  inline?: boolean;
 }) {
   const { copy, message, copied } = useCopyFeedback();
+  if (inline) {
+    return (
+      <span className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="break-all">{displayValue ?? value}</span>
+        <button
+          type="button"
+          aria-label={label}
+          onClick={() => copy(value)}
+          className={`relative z-10 inline-flex h-7 w-[4.75rem] shrink-0 items-center justify-center gap-1 rounded-lg font-sans text-xs font-semibold transition-colors ${copied
+            ? "bg-emerald-700 text-white"
+            : message ? "bg-red-700 text-white" : "bg-current/10 hover:bg-current/15"}`}
+        >
+          {copied ? <Check size={14} strokeWidth={2.5} /> : !message && <Copy size={13} />}
+          <span role="status">{message || "Copy"}</span>
+        </button>
+      </span>
+    );
+  }
   return (
     <span className="relative inline-flex max-w-full items-center gap-1.5">
       <span className="min-w-0 break-all" title={displayValue ? value : undefined}>{displayValue ?? value}</span>

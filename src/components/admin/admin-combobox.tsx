@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 
 export type AdminComboboxOption = {
   icon?: ReactNode;
+  disabled?: boolean;
   value: string;
   label: string;
 };
@@ -148,6 +149,7 @@ export function AdminCombobox({
                 {!loading && !failed && (searchOptions ? results : options).map((option) => (
                   <CommandItem
                     key={option.value}
+                    disabled={option.disabled}
                     value={`${option.label} ${option.value}`}
                     className={cn(
                       "min-h-9 justify-between rounded-[6px] px-3 py-2 transition-colors duration-150 data-[selected=true]:bg-stone-100 data-[selected=true]:text-primary",

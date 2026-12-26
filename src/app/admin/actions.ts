@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
+import { orderListHref } from "@/lib/admin-list";
 import { z } from "zod";
 
 import { parseProductFormData } from "@/server/admin/product-form";
@@ -85,21 +86,22 @@ export async function adjustInventoryAction(formData: FormData) {
   redirect(withMessage("/admin/inventory", "saved", "Inventory adjusted."));
 }
 
-export async function updateOrderStatusAction(orderId: string, formData: FormData) {
+export async function updateOrderStatusAction(orderId: string, listQuery: string, current: string, formData: FormData) {
   const admin = await requireAdmin();
+  const destination = orderListHref(new URLSearchParams(listQuery), orderId);
   try {
     await updateOrderStatus(
       admin,
       z.uuid().parse(orderId),
-      z.enum(["processing", "packed", "shipped", "delivered", "cancelled"]).parse(value(formData, "status")),
+      current,
+      z.enum(["confirmed", "processing", "packed", "shipped", "delivered", "cancelled"]).parse(value(formData, "status")),
       z.string().trim().max(500).parse(String(value(formData, "reason") ?? "")),
     );
-    revalidatePath(`/admin/orders/${orderId}`);
     revalidatePath("/admin/orders");
   } catch (error: unknown) {
-    redirect(withMessage(`/admin/orders/${orderId}`, "error", errorMessage(error)));
+    redirect(withMessage(destination, "error", errorMessage(error)), RedirectType.replace);
   }
-  redirect(withMessage(`/admin/orders/${orderId}`, "saved", "Order status updated."));
+  redirect(withMessage(destination, "saved", "Order status updated."), RedirectType.replace);
 }
 
 export async function updateSettingsAction(formData: FormData) {

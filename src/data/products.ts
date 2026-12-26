@@ -39,7 +39,7 @@ const availableStock = sql<number>`greatest(0, ${products.stockQuantity} - coale
   (
     select sum(${inventoryReservations.quantity})::int
     from ${inventoryReservations}
-    where ${inventoryReservations.productId} = ${products}.${products.id}
+    where ${inventoryReservations.productId} = ${products}.${sql.identifier(products.id.name)}
       and ${inventoryReservations.releasedAt} is null
       and ${inventoryReservations.consumedAt} is null
       and ${inventoryReservations.expiresAt} > now()
@@ -47,18 +47,28 @@ const availableStock = sql<number>`greatest(0, ${products.stockQuantity} - coale
   0
 ))`;
 
-const productCardSelection = {
+const productSummarySelection = {
   id: products.id,
   slug: products.slug,
   name: products.name,
   description: products.description,
   imageUrl: productImageUrl,
-  galleryImages: productGalleryImages,
   pricePaise: products.pricePaise,
   compareAtPricePaise: products.compareAtPricePaise,
   packSizeGrams: products.packSizeGrams,
   stockQuantity: availableStock,
 };
+
+const productCardSelection = { ...productSummarySelection, galleryImages: productGalleryImages };
+
+export function getAccountPicks() {
+  return db
+    .select(productSummarySelection)
+    .from(products)
+    .where(and(eq(products.active, true), sql`${availableStock} > 0`))
+    .orderBy(desc(products.featured), desc(products.stockQuantity), asc(products.name))
+    .limit(3);
+}
 
 export type ProductCardData = {
   id: string;

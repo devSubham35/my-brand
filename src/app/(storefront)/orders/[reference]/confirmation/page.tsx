@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check, Clock3, LockKeyhole, MapPin, Package, ShoppingBag } from "lucide-react";
+import { ArrowRight, BadgeCheck, LockKeyhole, MapPin, Package, ShoppingBag, Zap } from "lucide-react";
 
 import { OrderStatus } from "@/components/account/order-status";
 import { Button } from "@/components/ui/button";
 import { RazorpayPaymentButton } from "@/components/payments/razorpay-payment-button";
+import { ReceiptBanner } from "@/components/checkout/receipt-banner";
 import { formatPrice } from "@/lib/format";
 import { getOrderConfirmation } from "@/server/checkout/order-service";
 import { requireCustomerPage } from "@/server/customer/auth";
 
 export const metadata: Metadata = {
-  title: "Order created | BROS MAKHANA",
+  title: "Order status | BROS MAKHANA",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
@@ -50,48 +51,58 @@ export default async function OrderConfirmationPage({
   const canPay = order.status === "pending_payment" && order.paymentStatus !== "paid";
   const paid = order.paymentStatus === "paid";
   const verified = paid && ["confirmed", "processing", "packed", "shipped", "delivered"].includes(order.status);
-  const status = paymentCopy(order.status, order.paymentStatus, verified);
+  const status = paymentCopy(order.status, order.paymentStatus);
 
   return (
     <section className="store-page snack-width receipt">
-      <header className="receipt-heading">
-        <OrderStatus value={order.status === "pending_payment" ? "Order created" : order.status} />
-        <h1 className="snack-title">Payment <em>{status.title}</em></h1>
-        <p className="max-w-2xl leading-7 text-muted-foreground">{status.message}</p>
-      </header>
+      {verified || (canPay && order.paymentStatus === "pending") ? (
+        <ReceiptBanner key={order.paymentStatus} paid={verified} />
+      ) : (
+        <header className="receipt-heading">
+          <OrderStatus value={order.status === "pending_payment" ? "Order created" : order.status} />
+          <h1 className="snack-title">Payment <em>{status.title}</em></h1>
+          <p className="max-w-2xl leading-7 text-muted-foreground">{status.message}</p>
+        </header>
+      )}
 
       <div className="receipt-grid">
-        <aside className="receipt-payment">
+        <aside className="receipt-payment" data-paid={verified}>
           <div className="receipt-amount">
-            <h2>{canPay ? "Amount due" : verified ? "Amount paid" : "Order total"}</h2>
-            <strong>{formatPrice(order.totalPaise)}</strong>
+            <div>
+              <h2>{canPay ? "Amount due" : verified ? "Amount paid" : "Order total"}</h2>
+              <strong>{formatPrice(order.totalPaise)}</strong>
+            </div>
+            <span className="receipt-stamp" aria-hidden="true">
+              {verified ? <BadgeCheck /> : canPay ? <Zap /> : <ShoppingBag />}
+            </span>
           </div>
           {canPay ? (
-            <>
-              <div className="receipt-deadline">
-                <Clock3 aria-hidden="true" />
-                <div>
-                  <p>Reserved until</p>
-                  <time dateTime={order.reservationExpiresAt.toISOString()}>
-                    {order.reservationExpiresAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })} IST
-                  </time>
-                </div>
-              </div>
-              <RazorpayPaymentButton orderReference={order.reference} confirmationToken={token} />
-            </>
+            <RazorpayPaymentButton
+              orderReference={order.reference}
+              confirmationToken={token}
+              createdAt={order.createdAt.getTime()}
+              expiresAt={order.reservationExpiresAt.getTime()}
+              deadlineLabel={order.reservationExpiresAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })}
+            />
           ) : (
             <div className="flex items-center justify-between gap-3 py-5 font-bold">
-              Payment status <OrderStatus value={order.paymentStatus} />
+              {verified ? "Order status" : "Payment status"} <OrderStatus value={verified ? order.status : order.paymentStatus} />
             </div>
           )}
+          {verified && (
+            <Button asChild variant="lime" className="receipt-action w-full">
+              <Link href={`/account/orders/${encodeURIComponent(order.reference)}`}>View order details <ArrowRight className="size-4" /></Link>
+            </Button>
+          )}
           <Link href="/account/orders" className="receipt-orders">
-            {verified ? <Check /> : <Package />} My orders <ArrowRight />
+            <Package /> My orders <ArrowRight />
           </Link>
         </aside>
 
         <div className="receipt-details">
           <section>
             <h2><ShoppingBag /> Order summary</h2>
+            <p className="mt-3 text-xs font-semibold tracking-wide text-muted-foreground">Order #{order.reference}</p>
             <ul className="divide-y divide-primary/10">
               {order.items.map((item) => (
                 <li key={`${item.productName}-${item.unitPricePaise}`} className="flex items-center justify-between gap-5 py-5">
@@ -132,10 +143,7 @@ export default async function OrderConfirmationPage({
   );
 }
 
-function paymentCopy(status: string, payment: string, verified: boolean) {
-  if (verified) {
-    return { title: "completed", message: "We’ve received your payment. Check your orders for delivery updates." };
-  }
+function paymentCopy(status: string, payment: string) {
   if (payment === "paid") {
     return { title: "under review", message: "Your payment was received, but the order couldn’t be confirmed automatically. It’s flagged for refund review." };
   }

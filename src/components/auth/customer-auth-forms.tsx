@@ -118,9 +118,14 @@ export function LoginForm({ next, oauthError, onAuthenticated, onForgot, onSignu
       const errorCallbackURL = new URL("/?auth=login", window.location.origin);
       if (next) errorCallbackURL.searchParams.set("next", next);
       errorCallbackURL.searchParams.set("oauthError", "google_sign_in_failed");
+      const destination = new URL(window.location.origin + (next ?? window.location.pathname));
+      destination.searchParams.set("welcome", "login");
+      const callbackURL = destination.toString();
+      destination.searchParams.set("welcome", "signup");
       const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: window.location.origin + (next ?? window.location.pathname),
+        callbackURL,
+        newUserCallbackURL: destination.toString(),
         errorCallbackURL: errorCallbackURL.toString(),
       });
       if (result.error) setMessage("Google sign-in could not be completed.");

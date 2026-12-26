@@ -453,8 +453,8 @@ export async function getOrderDetails(id: string) {
          FROM orders o JOIN payments p ON p.order_id=o.id WHERE o.id=$1 LIMIT 1`, [id]),
     pool.query<Record<string, unknown>>("SELECT * FROM order_items WHERE order_id=$1 ORDER BY created_at", [id]),
     pool.query<Record<string, unknown>>(
-      `SELECT h.*,a.email AS admin_email FROM order_status_history h JOIN admins a ON a.id=h.admin_id
-        WHERE h.order_id=$1 ORDER BY h.created_at`, [id]),
+      `SELECT h.*,a.name AS admin_name,a.email AS admin_email FROM order_status_history h JOIN admins a ON a.id=h.admin_id
+        WHERE h.order_id=$1 ORDER BY h.created_at,h.id`, [id]),
     pool.query<Record<string, unknown>>("SELECT * FROM inventory_reservations WHERE order_id=$1 ORDER BY created_at", [id]),
     pool.query<Record<string, unknown>>(
       `SELECT r.* FROM refunds r JOIN payments p ON p.id=r.payment_id WHERE p.order_id=$1 ORDER BY r.created_at DESC`, [id]),
@@ -462,14 +462,15 @@ export async function getOrderDetails(id: string) {
   return order.rows[0] ? { order: order.rows[0], items: items.rows, history: history.rows, reservations: reservations.rows, refunds: refundRows.rows } : null;
 }
 
-const validTransitions: Record<string, string[]> = {
-  confirmed: ["processing", "cancelled"],
-  processing: ["packed", "cancelled"],
-  packed: ["shipped", "cancelled"],
+export const validTransitions: Readonly<Record<string, readonly string[]>> = {
+  confirmed: ["processing", "packed", "shipped", "delivered", "cancelled"],
+  processing: ["packed", "shipped", "delivered", "cancelled"],
+  packed: ["shipped", "delivered", "cancelled"],
   shipped: ["delivered"],
+  delivered: [],
 };
 
-export async function updateOrderStatus(admin: AdminIdentity, orderId: string, nextStatus: string, reason?: string) {
+export async function updateOrderStatus(admin: AdminIdentity, orderId: string, expectedStatus: string, nextStatus: string, reason?: string) {
   await enforceAdminMutationRateLimit(admin.id, "order-status");
   const client = await pool.connect();
   try {
@@ -480,6 +481,9 @@ export async function updateOrderStatus(admin: AdminIdentity, orderId: string, n
     );
     const row = current.rows[0];
     if (!row) throw new AdminServiceError("order_not_found", "Order not found.", 404);
+    if (row.status !== expectedStatus) {
+      throw new AdminServiceError("status_changed", "The order status changed. Review the latest status and try again.", 409);
+    }
     if (!(validTransitions[row.status] ?? []).includes(nextStatus)) {
       throw new AdminServiceError("invalid_transition", `Cannot move an order from ${row.status} to ${nextStatus}.`, 409);
     }

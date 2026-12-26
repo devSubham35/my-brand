@@ -1,3 +1,4 @@
+import { OrderDetails } from "@/features/admin/orders/components/order-details";
 import { ListFilters, ListPagination } from "@/components/admin/list-controls";
 import { filterValue, listPage, listPageSize, listSearch, orderFilters } from "@/lib/admin-list";
 
@@ -8,7 +9,7 @@ import { listOrders } from "@/server/admin/service";
 
 export const dynamic = "force-dynamic";
 
-export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ column?: string; q?: string; status?: string; payment?: string; sort?: "oldest" | "newest"; page?: string; pageSize?: string; error?: string; saved?: string }> }) {
+export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ order?: string; column?: string; q?: string; status?: string; payment?: string; sort?: "oldest" | "newest"; page?: string; pageSize?: string; error?: string; saved?: string }> }) {
   await requireAdminPage();
   const query = await searchParams;
   const page = listPage(query.page);
@@ -21,5 +22,6 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     <ListFilters label="Search orders" placeholder="Reference, customer or phone" fields={orderFilters} />
     <OrdersDataTable data={result.rows.map((order) => ({ id: order.id, reference: order.reference, customerName: order.customer_name, customerPhone: order.customer_phone, status: order.status, paymentStatus: order.payment_status, totalPaise: order.total_paise, createdAt: order.created_at.toISOString() }))} />
     <ListPagination page={page} pageSize={pageSize} total={result.rows[0]?.total_count ?? 0} />
+    {query.order && <OrderDetails key={query.order} id={query.order} query={query} />}
   </>;
 }

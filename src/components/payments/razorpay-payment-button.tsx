@@ -1,9 +1,9 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { CreditCard, LoaderCircle } from "lucide-react";
+import { ArrowRight, LoaderCircle, LockKeyhole, Timer } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +26,7 @@ type RazorpayOptions = {
   amount: number;
   currency: "INR";
   name: string;
+  image: string;
   description: string;
   order_id: string;
   prefill: { name: string; email: string; contact: string };
@@ -42,6 +43,27 @@ type RazorpayInstance = {
 declare global {
   interface Window {
     Razorpay?: new (options: RazorpayOptions) => RazorpayInstance;
+  }
+}
+
+// Fit the wide wordmark inside Razorpay's square tile, including on localhost.
+async function checkoutLogo() {
+  const logo = new Image();
+  logo.src = "/brand-assets/email-logo.png";
+  try {
+    await logo.decode();
+    const tile = document.createElement("canvas");
+    tile.width = tile.height = 192;
+    const context = tile.getContext("2d");
+    if (!context) return logo.src;
+    context.fillStyle = "#261914";
+    context.fillRect(0, 0, tile.width, tile.height);
+    const width = tile.width - 16;
+    const height = width * logo.naturalHeight / logo.naturalWidth;
+    context.drawImage(logo, 8, (tile.height - height) / 2, width, height);
+    return tile.toDataURL();
+  } catch {
+    return logo.src;
   }
 }
 
@@ -65,7 +87,48 @@ function loadRazorpayCheckout(): Promise<void> {
   });
 }
 
-type RazorpayPaymentButtonProps = {
+type Reservation = { createdAt: number; expiresAt: number; deadlineLabel: string };
+
+function ReservationTimer({ createdAt, expiresAt, deadlineLabel }: Reservation) {
+  const router = useRouter();
+  const [remaining, setRemaining] = useState<number | null>(null);
+
+  useEffect(() => {
+    function tick() {
+      const seconds = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
+      setRemaining(seconds);
+      if (seconds === 0) {
+        clearInterval(interval);
+        router.refresh();
+      }
+    }
+    const interval = setInterval(tick, 1000);
+    tick();
+    return () => clearInterval(interval);
+  }, [expiresAt, router]);
+
+  const deadline = new Date(expiresAt);
+  const clock = remaining === null ? "––:––" : [Math.floor(remaining / 60), remaining % 60]
+    .map(value => String(value).padStart(2, "0")).join(":");
+
+  return (
+    <div className="receipt-deadline">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-2 text-sm font-bold"><Timer className="size-5" />Time to pay</span>
+        <strong role="timer" className="text-2xl font-extrabold">{clock}</strong>
+      </div>
+      <div className="my-2.5 h-1.5 overflow-hidden rounded-full bg-white/15" aria-hidden="true">
+        <div className="h-full origin-left rounded-full bg-current motion-safe:transition-transform"
+          style={{ transform: `scaleX(${Math.min(1, (remaining ?? 0) * 1000 / Math.max(1, expiresAt - createdAt))})` }} />
+      </div>
+      <p className="text-xs leading-5 text-white/80">Reserved until <time dateTime={deadline.toISOString()}>
+        {deadlineLabel} IST
+      </time></p>
+    </div>
+  );
+}
+
+type RazorpayPaymentButtonProps = Reservation & {
   orderReference: string;
   confirmationToken: string;
 };
@@ -73,6 +136,7 @@ type RazorpayPaymentButtonProps = {
 export function RazorpayPaymentButton({
   orderReference,
   confirmationToken,
+  ...reservation
 }: RazorpayPaymentButtonProps) {
   const router = useRouter();
   const [message, setMessage] = useState("");
@@ -118,8 +182,9 @@ export function RazorpayPaymentButton({
     setMessage("");
     setState("starting");
     try {
-      const [payment] = await Promise.all([
+      const [payment, image] = await Promise.all([
         initiationMutation.mutateAsync(),
+        checkoutLogo(),
         loadRazorpayCheckout(),
       ]);
       if (!window.Razorpay) throw new Error("Razorpay Checkout is unavailable.");
@@ -129,10 +194,11 @@ export function RazorpayPaymentButton({
         amount: payment.amountPaise,
         currency: payment.currency,
         name: "BROS MAKHANA",
+        image,
         description: `Order ${payment.orderReference}`,
         order_id: payment.razorpayOrderId,
         prefill: payment.customer,
-        theme: { color: "#183D2B", backdrop_color: "#A8D500" },
+        theme: { color: "#361F17", backdrop_color: "#FFD6A3" },
         modal: {
           confirm_close: true,
           ondismiss: () => setState("idle"),
@@ -169,19 +235,20 @@ export function RazorpayPaymentButton({
   }
 
   return (
-    <div className="mt-6">
+    <div>
+      <ReservationTimer {...reservation} />
       <Button
         type="button"
         variant="lime"
         size="lg"
-        className="h-auto min-h-14 w-full rounded-full px-3 py-3 max-[360px]:text-sm"
+        className="receipt-action mt-5 w-full px-3"
         onClick={() => void startPayment()}
         disabled={state !== "idle"}
       >
-        {state === "idle" ? <><CreditCard className="size-4" />Pay with Razorpay</> : <><LoaderCircle className="size-4 animate-spin" />{state === "verifying" ? "Verifying payment…" : "Starting payment…"}</>}
+        {state === "idle" ? <>Pay with Razorpay <ArrowRight className="size-5" /></> : <><LoaderCircle className="size-4 animate-spin" />{state === "verifying" ? "Verifying payment…" : "Starting payment…"}</>}
       </Button>
       {message && <p role="status" className="mt-3 rounded-lg bg-white p-3 text-sm text-primary">{message}</p>}
-      <p className="mt-3 text-center text-xs leading-5 text-white/80">Choose from available payment methods in Razorpay.</p>
+      <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-white/80"><LockKeyhole className="size-3.5" />Secure checkout with Razorpay</p>
     </div>
   );
 }

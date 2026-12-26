@@ -185,13 +185,16 @@ async function run() {
   const validToken = stringValue(valid.body, "confirmationToken");
   const validDb = await pool.query<{
     auth_user_id: string;
+    account_email: string;
+    customer_email: string;
     status: string;
     payment_status: string;
     quantity: number;
     unit_price_paise: number;
     reservation_count: number;
   }>(
-    `SELECT c.auth_user_id, o.status, p.status AS payment_status, oi.quantity,
+    `SELECT c.auth_user_id, c.email AS account_email, o.customer_email,
+            o.status, p.status AS payment_status, oi.quantity,
             oi.unit_price_paise,
             (SELECT count(*)::int FROM inventory_reservations r WHERE r.order_id = o.id) AS reservation_count
        FROM orders o
@@ -203,6 +206,8 @@ async function run() {
   );
   assert.deepEqual(validDb.rows[0], {
     auth_user_id: authUserId,
+    account_email: authEmail,
+    customer_email: customer.email,
     status: "pending_payment",
     payment_status: "pending",
     quantity: 2,

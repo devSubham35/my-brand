@@ -1,3 +1,6 @@
+import { House, ShoppingBag } from "lucide-react";
+import Link from "next/link";
+
 import { AccountNavigation } from "@/components/account/account-navigation";
 import { CustomerLogoutButton } from "@/components/auth/customer-logout-button";
 import { requireCustomerPage } from "@/server/customer/auth";
@@ -18,6 +21,10 @@ export default async function AccountLayout({ children }: { children: React.Reac
             </div>
           </div>
           <AccountNavigation />
+          <nav className="account-store-links" aria-label="Store navigation">
+            <Link href="/"><House aria-hidden="true" /> Back to home</Link>
+            <Link href="/products"><ShoppingBag aria-hidden="true" /> Continue shopping</Link>
+          </nav>
           <div className="account-logout"><CustomerLogoutButton /></div>
         </aside>
         <div className="account-content">{children}</div>

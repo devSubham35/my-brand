@@ -130,7 +130,7 @@ function CustomerDrawer({ customer }: { customer: Customer }) {
           <section className="border-t pt-5">
             <h3 className="mb-3 text-base font-bold">Recent orders</h3>
             {customer.recent?.length ? customer.recent.map(order => (
-              <Link key={order.id} href={`/admin/orders/${order.id}`} className="flex items-center justify-between gap-3 border-b py-3 hover:text-orange-800">
+              <Link key={order.id} href={{ pathname: "/admin/orders", query: { order: order.id } }} prefetch={false} className="flex items-center justify-between gap-3 border-b py-3 hover:text-orange-800">
                 <span className="min-w-0 wrap-anywhere">
                   <strong>{order.reference}</strong>
                   <span className="block text-xs text-muted-foreground">{date.format(new Date(order.placed))} &middot; {order.status.replaceAll("_", " ")}</span>
