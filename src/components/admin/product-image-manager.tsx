@@ -1,7 +1,7 @@
 "use client";
 
 import { GripVertical, ImagePlus, LoaderCircle, Star, X } from "lucide-react";
-import Image from "next/image";
+import { ProductImage } from "@/components/products/product-image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -154,7 +154,7 @@ export function ImagePicker({ gallery, disabled }: { gallery: ReturnType<typeof 
                     onPointerCancel={() => setDrag(undefined)}
                     onLostPointerCapture={() => setDrag(undefined)}>
                     <GripVertical className="size-4" />
-                    <Image src={item.src} alt={item.alt} unoptimized draggable={false} width={52} height={52}
+                    <ProductImage src={item.src} alt={item.alt} unoptimized draggable={false} width={52} height={52}
                       className="size-13 rounded-md bg-primary/5 object-contain" />
                   </button>
                   <button type="button" disabled={disabled} aria-pressed={selected} aria-label={`Display image ${index + 1}`}

@@ -20,7 +20,7 @@ export function AppSidebar({ email, name, open, onClose }: { email: string; name
   return (
     <aside className={cn("fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-white/8 bg-primary text-primary-foreground shadow-xl transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
       <div className="flex h-18 items-center justify-between border-b border-white/10 px-5">
-        <Link href="/admin/dashboard" aria-label="BROS MAKHANA admin dashboard"><BrandMark className="h-9" /></Link>
+        <Link href="/admin/dashboard" aria-label="BROS MAKHANA admin dashboard"><BrandMark className="h-14" sizes="94px" /></Link>
         <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white lg:hidden" aria-label="Close navigation"><X className="size-4" /></button>
       </div>
       <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Admin navigation">

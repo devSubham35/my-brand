@@ -55,7 +55,7 @@ export const settingsInputSchema = z.object({
   storeName: z.string().trim().min(2).max(120),
   contactInformation: z.string().trim().max(1000),
   supportEmail: z.email().or(z.literal("")),
-  supportPhone: z.string().trim().regex(/^(?:[6-9]\d{9})?$/),
+  supportPhone: z.string().trim(),
   supportHours: z.string().trim().max(200),
   supportInstructions: z.string().trim().max(1000),
   defaultShippingPaise: z.coerce.number().int().nonnegative(),

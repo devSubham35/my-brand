@@ -62,7 +62,9 @@ export function ProductCardActions({ product, showWishlist = false, compact = fa
             className="h-11 min-w-0 flex-1 px-3 text-sm shadow-sm"
           />
       ) : (
-        <Button type="button" disabled className="h-11 min-w-0 flex-1 px-3 text-sm"><PackageX className="size-4" />Sold out</Button>
+        <Button type="button" disabled className="h-11 min-w-0 flex-1 gap-1 px-1.5 text-sm whitespace-nowrap">
+          <PackageX className="size-4" />Sold out
+        </Button>
       )}
     </div>
   );

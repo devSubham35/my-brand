@@ -29,7 +29,8 @@ export default async function ContactPage() {
     .where(eq(storeSettings.id, "default"));
 
   const email = z.email().safeParse(settings?.email.trim()).data;
-  const phone = z.string().regex(/^[6-9]\d{9}$/).safeParse(settings?.phone.trim()).data;
+  const phone = settings?.phone.trim().replace(/^([6-9]\d{4})(\d{5})$/, "+91 $1 $2");
+  const dialNumber = phone?.replace(/[\s().-]/g, "");
   const hours = settings?.hours.trim();
   const correspondence = settings?.correspondence.trim();
   const instructions = settings?.instructions.trim();
@@ -58,7 +59,11 @@ export default async function ContactPage() {
         ...(phone || hours ? [{
           title: phone ? "Phone" : "Support hours",
           content: <>
-            {phone && <p><a className={linkClassName} href={`tel:+91${phone}`}>+91 {phone.slice(0, 5)} {phone.slice(5)}</a></p>}
+            {phone && <p className="break-words">
+              {dialNumber && /^\+?\d+$/.test(dialNumber)
+                ? <a className={linkClassName} href={`tel:${dialNumber}`}>{phone}</a>
+                : phone}
+            </p>}
             {hours && <p className="whitespace-pre-line">{hours}</p>}
           </>,
         }] : []),

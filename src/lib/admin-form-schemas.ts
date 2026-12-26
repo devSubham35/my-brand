@@ -76,7 +76,7 @@ export const adminFormSchemas = {
     storeName: z.string().trim().min(2, "Store name must contain at least 2 characters.").max(120),
     contactInformation: z.string().trim().max(1000),
     supportEmail: z.email("Enter a valid support email.").or(z.literal("")),
-    supportPhone: z.string().trim().regex(/^(?:[6-9]\d{9})?$/, "Enter a valid 10-digit Indian mobile number."),
+    supportPhone: z.string().trim(),
     supportHours: z.string().trim().max(200),
     supportInstructions: z.string().trim().max(1000),
     defaultShippingRupees: shippingRupeesSchema,

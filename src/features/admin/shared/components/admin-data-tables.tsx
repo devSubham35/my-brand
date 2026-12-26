@@ -1,6 +1,7 @@
 "use client";
 
-import { ImageIcon, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
+import { ProductImage } from "@/components/products/product-image";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -29,12 +30,11 @@ export type AdminProductRow = {
 };
 
 function ProductImagePreview({ imageId, name }: Pick<AdminProductRow, "imageId" | "name">) {
-  const [unavailable, setUnavailable] = useState(false);
-  if (!imageId || unavailable) {
+  const [failedId, setFailedId] = useState<string | null>(null);
+  if (!imageId || failedId === imageId) {
     return (
       <span className="grid size-11 place-items-center rounded-md border border-dashed border-primary/15 text-muted-foreground">
-        <ImageIcon className="size-4" aria-hidden="true" />
-        <span className="sr-only">{imageId ? "Image unavailable" : "No product image"}</span>
+        <ProductImage src="" alt={name} width={40} height={40} className="size-10 rounded-md" />
       </span>
     );
   }
@@ -48,13 +48,13 @@ function ProductImagePreview({ imageId, name }: Pick<AdminProductRow, "imageId" 
           aria-label={`Preview image of ${name}`}
           className="grid size-11 cursor-zoom-in place-items-center rounded-md border border-primary/10 bg-muted/30 p-0.5 hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          <Image src={`${src}?variant=table`} alt="" width={40} height={40} className="size-10 object-contain" unoptimized onError={() => setUnavailable(true)} />
+          <Image src={`${src}?variant=table`} alt="" width={40} height={40} className="size-10 object-contain" unoptimized onError={() => setFailedId(imageId)} />
         </button>
       </DialogTrigger>
       <DialogContent aria-describedby={undefined}>
         <DialogTitle className="pr-8">{name}</DialogTitle>
         <div className="relative h-[min(70dvh,32rem)] overflow-hidden rounded-lg bg-muted/30">
-          <Image src={src} alt={`${name} product image`} fill className="object-contain" unoptimized />
+          <ProductImage src={src} alt={`${name} product image`} fill className="object-contain" unoptimized />
         </div>
       </DialogContent>
     </Dialog>

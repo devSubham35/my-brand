@@ -33,8 +33,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </div>
           <div className="space-y-2">
             <Label htmlFor="support-phone">Support phone</Label>
-            <Input id="support-phone" className={fieldClassName} name="supportPhone" type="tel" inputMode="numeric" aria-describedby="support-phone-help" defaultValue={settings.support_phone} />
-            <p id="support-phone-help" className="text-xs text-muted-foreground">10-digit Indian mobile number.</p>
+            <Input id="support-phone" className={fieldClassName} name="supportPhone" type="tel" defaultValue={settings.support_phone} />
           </div>
           <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="support-hours">Support hours</Label>
