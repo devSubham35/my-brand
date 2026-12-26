@@ -48,7 +48,8 @@ export default async function OrderConfirmationPage({
     );
   }
 
-  const canPay = order.status === "pending_payment" && order.paymentStatus !== "paid";
+  const canPay = order.status === "pending_payment" && ["pending", "failed"].includes(order.paymentStatus);
+  const cancelled = order.status === "cancelled";
   const paid = order.paymentStatus === "paid";
   const verified = paid && ["confirmed", "processing", "packed", "shipped", "delivered"].includes(order.status);
   const status = paymentCopy(order.status, order.paymentStatus);
@@ -60,7 +61,7 @@ export default async function OrderConfirmationPage({
       ) : (
         <header className="receipt-heading">
           <OrderStatus value={order.status === "pending_payment" ? "Order created" : order.status} />
-          <h1 className="snack-title">Payment <em>{status.title}</em></h1>
+          <h1 className="snack-title">{cancelled ? "Order" : "Payment"} <em>{cancelled ? "cancelled" : status.title}</em></h1>
           <p className="max-w-2xl leading-7 text-muted-foreground">{status.message}</p>
         </header>
       )}
@@ -86,7 +87,7 @@ export default async function OrderConfirmationPage({
             />
           ) : (
             <div className="flex items-center justify-between gap-3 py-5 font-bold">
-              {verified ? "Order status" : "Payment status"} <OrderStatus value={verified ? order.status : order.paymentStatus} />
+              {verified || cancelled ? "Order status" : "Payment status"} <OrderStatus value={verified || cancelled ? order.status : order.paymentStatus} />
             </div>
           )}
           {verified && (
@@ -154,7 +155,7 @@ function paymentCopy(status: string, payment: string) {
     return { title: "expired", message: "Your reservation has ended. You can place a new order if the items are still available." };
   }
   if (status === "cancelled") {
-    return { title: "cancelled", message: "This order has been cancelled." };
+    return { title: "cancelled", message: "Your reserved items have been released." };
   }
   return { title: payment, message: "Complete payment before your reservation ends to confirm this order." };
 }

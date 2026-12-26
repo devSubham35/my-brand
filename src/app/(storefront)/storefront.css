@@ -588,6 +588,25 @@
   box-shadow: 0 5px var(--brand-ink), 0 16px 30px #2619141a;
 }
 .receipt-payment[data-paid="true"] { --ticket: #def65d; }
+.receipt-payment[data-paid="true"] [data-order-status] {
+  color: var(--ticket);
+  background: rgb(222 246 93 / 10%);
+  border-color: rgb(222 246 93 / 28%);
+  padding: .375rem .75rem;
+  gap: .5rem;
+  font-size: .875rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+}
+.receipt-payment[data-paid="true"] [data-order-status] > svg {
+  width: 1rem;
+  height: 1rem;
+}
+.receipt-payment[data-paid="true"] :is([data-order-status="confirmed" i], [data-order-status="delivered" i]) > svg {
+  fill: var(--ticket);
+  stroke: var(--brand-ink);
+  stroke-width: 2.5;
+}
 .receipt-amount {
   position: relative;
   display: flex;

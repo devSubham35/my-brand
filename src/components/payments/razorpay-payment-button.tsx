@@ -1,11 +1,13 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { ArrowRight, LoaderCircle, LockKeyhole, Timer } from "lucide-react";
+import { ArrowRight, CircleAlert, CircleCheck, Info, LoaderCircle, LockKeyhole, Timer } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { cancelPendingOrder } from "@/server/customer/cancel-order";
 import {
   paymentInitiationResponseSchema,
   paymentVerificationResponseSchema,
@@ -139,8 +141,25 @@ export function RazorpayPaymentButton({
   ...reservation
 }: RazorpayPaymentButtonProps) {
   const router = useRouter();
-  const [message, setMessage] = useState("");
+  const [notice, setNotice] = useState<{
+    tone: "error" | "info" | "success";
+    title: string;
+    detail?: string;
+  } | null>(null);
   const [state, setState] = useState<"idle" | "starting" | "verifying">("idle");
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const cancellation = useMutation({
+    mutationFn: () => cancelPendingOrder({ orderReference, confirmationToken }),
+    retry: false,
+    onSuccess: (cancelled) => {
+      setConfirmOpen(false);
+      if (!cancelled) {
+        setNotice({ tone: "error", title: "This order can no longer be cancelled." });
+      }
+      router.refresh();
+    },
+  });
+  const cancelling = cancellation.isPending || cancellation.data === true;
   const initiationMutation = useMutation({
     mutationFn: async () => {
       const response = await fetch("/api/payments/razorpay/initiate", {
@@ -179,7 +198,7 @@ export function RazorpayPaymentButton({
   });
 
   async function startPayment() {
-    setMessage("");
+    setNotice(null);
     setState("starting");
     try {
       const [payment, image] = await Promise.all([
@@ -204,32 +223,44 @@ export function RazorpayPaymentButton({
           ondismiss: () => setState("idle"),
         },
         handler: (response) => {
+          setNotice(null);
           setState("verifying");
           void verificationMutation.mutateAsync(response)
             .then((verified) => {
-              setMessage(verified.outcome === "review_required"
-                ? "Payment received. Your order is awaiting review and is not yet confirmed."
-                : "Payment completed.");
+              setNotice(verified.outcome === "review_required"
+                ? { tone: "info", title: "Payment received", detail: "Your order is awaiting review and is not yet confirmed." }
+                : { tone: "success", title: "Payment completed" });
               router.refresh();
             })
             .catch((error: unknown) => {
-              setMessage(
-                error instanceof Error
-                  ? error.message
-                  : "Payment verification is still pending.",
-              );
+              setNotice({
+                tone: "info",
+                title: "Payment verification",
+                detail: error instanceof Error ? error.message : "Payment verification is still pending.",
+              });
             })
             .finally(() => setState("idle"));
         },
       });
       checkout.on("payment.failed", (response) => {
-        setMessage(response.error?.description ?? "Payment failed. You can safely retry.");
+        const description = response.error?.description?.trim();
+        setNotice({
+          tone: "error",
+          title: "Payment failed",
+          detail: description && !/^payment failed[.!]?$/i.test(description)
+            ? description
+            : "Try again or choose another payment method.",
+        });
         setState("idle");
       });
       checkout.open();
       setState("idle");
     } catch (error: unknown) {
-      setMessage(error instanceof Error ? error.message : "Payment could not be started.");
+      setNotice({
+        tone: "error",
+        title: "Couldn’t start checkout",
+        detail: error instanceof Error ? error.message : "Please try again.",
+      });
       setState("idle");
     }
   }
@@ -243,12 +274,65 @@ export function RazorpayPaymentButton({
         size="lg"
         className="receipt-action mt-5 w-full px-3"
         onClick={() => void startPayment()}
-        disabled={state !== "idle"}
+        disabled={state !== "idle" || cancelling}
       >
         {state === "idle" ? <>Pay with Razorpay <ArrowRight className="size-5" /></> : <><LoaderCircle className="size-4 animate-spin" />{state === "verifying" ? "Verifying payment…" : "Starting payment…"}</>}
       </Button>
-      {message && <p role="status" className="mt-3 rounded-lg bg-white p-3 text-sm text-primary">{message}</p>}
+      {notice && (
+        <div
+          role={notice.tone === "error" ? "alert" : "status"}
+          className={`mt-3 flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-left text-sm leading-5 ${
+            notice.tone === "error"
+              ? "border-rose-300/25 bg-rose-400/10 text-rose-200"
+              : notice.tone === "success"
+                ? "border-emerald-300/25 bg-emerald-400/10 text-emerald-200"
+                : "border-amber-300/25 bg-amber-400/10 text-amber-200"
+          }`}
+        >
+          {notice.tone === "error" ? <CircleAlert aria-hidden className="size-5 shrink-0" />
+            : notice.tone === "success" ? <CircleCheck aria-hidden className="size-5 shrink-0" />
+              : <Info aria-hidden className="size-5 shrink-0" />}
+          <div className="min-w-0 wrap-anywhere">
+            <strong>{notice.title}</strong>
+            {notice.detail && <p className="mt-0.5 text-xs leading-5 text-white/85">{notice.detail}</p>}
+          </div>
+        </div>
+      )}
       <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-white/80"><LockKeyhole className="size-3.5" />Secure checkout with Razorpay</p>
+      <Dialog open={confirmOpen} onOpenChange={(open) => {
+        if (cancelling) return;
+        if (open) cancellation.reset();
+        setConfirmOpen(open);
+      }}>
+        <DialogTrigger asChild>
+          <button
+            type="button"
+            disabled={state !== "idle" || cancelling || notice?.tone === "info" || notice?.tone === "success"}
+            className="mx-auto mt-2 block min-h-10 cursor-pointer rounded-lg px-4 text-sm font-semibold text-rose-200 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Cancel order
+          </button>
+        </DialogTrigger>
+        <DialogContent showCloseButton={!cancelling} className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Cancel this order?</DialogTitle>
+            <DialogDescription>
+              Cancelling order <strong className="break-all">{orderReference}</strong> will release your reserved items. You’ll need to place a new order if you change your mind.
+            </DialogDescription>
+          </DialogHeader>
+          {cancellation.isError && (
+            <p role="alert" className="text-sm text-red-700">We couldn’t confirm cancellation. Refresh the page to check your order.</p>
+          )}
+          <DialogFooter className="flex-col">
+            <DialogClose asChild>
+              <Button className="sm:order-last" disabled={cancelling}>Keep order</Button>
+            </DialogClose>
+            <Button variant="outline" disabled={cancelling} onClick={() => cancellation.mutate()}>
+              {cancelling ? "Cancelling…" : "Yes, cancel order"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

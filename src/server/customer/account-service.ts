@@ -4,6 +4,37 @@ import { pool } from "@/db";
 import type { ShippingAddress } from "@/db/schema";
 import { releaseExpiredReservations } from "@/server/checkout/order-service";
 
+export async function getLatestCheckout(authUserId: string) {
+  const { rows: [order] } = await pool.query<{
+    reference: string;
+    customer_name: string;
+    customer_phone: string;
+    customer_email: string;
+    shipping_address: ShippingAddress;
+  }>(
+    `SELECT o.reference, o.customer_name, o.customer_phone, o.customer_email, o.shipping_address
+       FROM orders o JOIN customers c ON c.id = o.customer_id
+      WHERE c.auth_user_id = $1
+      ORDER BY o.created_at DESC, o.id DESC LIMIT 1`,
+    [authUserId],
+  );
+  if (!order) return null;
+  const address = order.shipping_address;
+  return {
+    reference: order.reference,
+    details: {
+      fullName: order.customer_name,
+      phone: order.customer_phone,
+      email: order.customer_email,
+      address: address.line1,
+      landmark: address.landmark ?? "",
+      city: address.city,
+      state: address.state,
+      postalCode: address.postalCode,
+    },
+  };
+}
+
 export type CustomerOrderSummary = {
   reference: string;
   createdAt: Date;

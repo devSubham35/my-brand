@@ -6,8 +6,9 @@ import { useMutation } from "@tanstack/react-query";
 import { ArrowDown, ArrowRight, LoaderCircle, LockKeyhole, MapPin, Pencil, ShoppingBag, Truck, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
+import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { OpenCartButton } from "@/components/cart/open-cart-button";
@@ -30,7 +31,29 @@ const inputClassName =
 
 type ApiError = { message?: unknown };
 
-export function CheckoutForm({ customerName, customerEmail }: { customerName: string; customerEmail: string }) {
+// Drafts can contain incomplete fields. Validate the actual order on submit.
+const draftSchema = z.object({
+  reference: z.string().nullable(),
+  details: z.object({
+    fullName: z.string(),
+    email: z.string(),
+    phone: z.string(),
+    postalCode: z.string(),
+    state: z.string(),
+    city: z.string(),
+    address: z.string(),
+    landmark: z.string(),
+  }),
+});
+
+type CheckoutFormProps = {
+  customerId: string;
+  customerName: string;
+  customerEmail: string;
+  latestOrder: { reference: string; details: CheckoutDetails } | null;
+};
+
+export function CheckoutForm({ customerId, customerName, customerEmail, latestOrder }: CheckoutFormProps) {
   const router = useRouter();
   const items = useCartStore((state) => state.items);
   const clearCart = useCartStore((state) => state.clearCart);
@@ -42,11 +65,13 @@ export function CheckoutForm({ customerName, customerEmail }: { customerName: st
 
   const {
     register,
+    reset,
+    subscribe,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<CheckoutDetails>({
     resolver: zodResolver(checkoutDetailsSchema),
-    defaultValues: {
+    defaultValues: latestOrder?.details ?? {
       fullName: customerName,
       email: customerEmail,
       phone: "",
@@ -57,6 +82,36 @@ export function CheckoutForm({ customerName, customerEmail }: { customerName: st
       landmark: "",
     },
   });
+
+  const draftKey = `checkout-draft:${customerId}`;
+  const reference = latestOrder?.reference ?? null;
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(draftKey);
+      if (saved) {
+        const draft = draftSchema.safeParse(JSON.parse(saved));
+        if (draft.success && draft.data.reference === reference) {
+          reset(draft.data.details);
+        } else {
+          localStorage.removeItem(draftKey);
+        }
+      }
+    } catch {
+      // Use the server defaults if browser storage is blocked or corrupted.
+    }
+
+    return subscribe({
+      formState: { values: true },
+      callback: ({ values, type }) => {
+        if (type !== "change") return;
+        try {
+          localStorage.setItem(draftKey, JSON.stringify({ reference, details: values }));
+        } catch {
+          // Storage failures must never prevent checkout.
+        }
+      },
+    });
+  }, [draftKey, reference, reset, subscribe]);
 
   const productMap = useMemo(
     () => new Map((productsQuery.data?.products ?? []).map((product) => [product.id, product])),

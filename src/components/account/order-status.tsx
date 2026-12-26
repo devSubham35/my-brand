@@ -34,7 +34,7 @@ const badges: Record<string, [typeof CircleCheck, string]> = {
 export function OrderStatus({ value }: { value: string }) {
   const [Icon, tone] = badges[value] ?? [Clock3, "border-amber-200 bg-amber-50 text-amber-900"];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold normal-case tracking-normal ${tone}`}>
+    <span data-order-status={value} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold normal-case tracking-normal ${tone}`}>
       <Icon aria-hidden="true" size={14} className="shrink-0" />
       {labels[value] ?? value.replaceAll("_", " ")}
     </span>
