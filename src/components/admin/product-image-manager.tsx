@@ -12,6 +12,7 @@ import { QueryProvider } from "@/components/providers/query-provider";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { maximumProductImages } from "@/lib/product-images";
 import { cn } from "@/lib/utils";
 
 type ManagedImage = { id: string; alt_text: string; is_primary: boolean };
@@ -27,7 +28,7 @@ function ProductImageManagerContent({ productId, images }: { productId: string; 
   const selectedImagesRef = useRef<SelectedImage[]>([]);
   const [fileError, setFileError] = useState<string>();
   const [isDragging, setIsDragging] = useState(false);
-  const remainingSlots = Math.max(0, 5 - images.length);
+  const remainingSlots = Math.max(0, maximumProductImages - images.length);
   const availableSlots = Math.max(0, remainingSlots - selectedImages.length);
 
   useEffect(() => () => {
@@ -82,7 +83,7 @@ function ProductImageManagerContent({ productId, images }: { productId: string; 
     if (files.length === 0) return;
     if (remainingSlots === 0) {
       clearSelectedImages();
-      setFileError("A product can have a maximum of 5 images.");
+      setFileError(`A product can have a maximum of ${maximumProductImages} images.`);
       return;
     }
     if (files.length > remainingSlots) {
@@ -178,7 +179,7 @@ function ProductImageManagerContent({ productId, images }: { productId: string; 
             >
               <ImagePlus className="mb-2 size-5 text-primary/55" />
               <span className="max-w-full truncate text-sm font-bold text-primary">
-                {remainingSlots === 0 ? "5 image limit reached" : isDragging ? "Drop images here" : selectedImages.length ? `${selectedImages.length} ${selectedImages.length === 1 ? "image" : "images"} selected` : "Drag images here or browse"}
+                {remainingSlots === 0 ? `${maximumProductImages} image limit reached` : isDragging ? "Drop images here" : selectedImages.length ? `${selectedImages.length} ${selectedImages.length === 1 ? "image" : "images"} selected` : "Drag images here or browse"}
               </span>
               <span className="mt-1 text-xs font-normal text-muted-foreground">{remainingSlots > 0 && `${availableSlots} ${availableSlots === 1 ? "slot" : "slots"} available`}</span>
             </Label>
@@ -213,7 +214,7 @@ function ProductImageManagerContent({ productId, images }: { productId: string; 
       <div className="border-t border-primary/10 p-5" aria-labelledby="gallery-title">
         <div className="flex items-center justify-between gap-3">
           <h3 id="gallery-title" className="font-black text-primary">Gallery</h3>
-          <span className="text-xs font-bold text-muted-foreground">{images.length}/5 images</span>
+          <span className="text-xs font-bold text-muted-foreground">{images.length}/{maximumProductImages} images</span>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3">
           {images.map((image) => (

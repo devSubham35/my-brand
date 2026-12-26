@@ -6,24 +6,43 @@ import { neon } from "files-sdk/neon";
 import { Pool } from "pg";
 
 import { getServerEnvironment } from "../src/lib/env/server";
+import { maximumProductImages } from "../src/lib/product-images";
 import { detectImageContentType } from "../src/server/admin/request-security";
 
 const catalog = [
-  { slug: "classic-salted", name: "Classic Salted", file: "clasic_salted.webp", description: "Classic salted makhana with a simple, savoury flavour." },
-  { slug: "cheese-bomb", name: "Cheese Bomb", file: "cheese_bomb.webp", description: "Makhana with a bold, cheesy flavour." },
-  { slug: "peri-peri", name: "Peri Peri", file: "peri_peri.webp", description: "Makhana with a punchy, spicy peri peri flavour." },
-  { slug: "pudina-masala", name: "Pudina Masala", file: "pudina_masala.webp", description: "Makhana with a cool mint and savoury masala flavour." },
-  { slug: "tangy-tomato", name: "Tangy Tomato", file: "tangy_tomato.webp", description: "Makhana with a bright, tangy tomato flavour." },
+  { slug: "classic-salted", name: "Classic Salted", file: "clasic_salted.webp", description: "A light sprinkle of salt lets the delicate, nutty taste of makhana come through. Try a handful with masala chai or scatter a few over cucumber raita just before serving." },
+  { slug: "cheese-bomb", name: "Cheese Bomb", file: "cheese_bomb.webp", description: "A bold, savoury cheese flavour coats each crisp puff. Pour a bowl for movie night, or mix in Classic Salted for a milder cheesy crunch." },
+  { slug: "peri-peri", name: "Peri Peri", file: "peri_peri.webp", description: "A tangy first bite gives way to a lingering chilli kick. Pair this fiery crunch with chilled lime soda or a spoonful of cool mint yoghurt." },
+  { slug: "pudina-masala", name: "Pudina Masala", file: "pudina_masala.webp", description: "Cool mint meets a warm, savoury masala finish. Toss a handful with chopped cucumber, onion and a squeeze of lime for a quick makhana chaat." },
+  { slug: "tangy-tomato", name: "Tangy Tomato", file: "tangy_tomato.webp", description: "A sweet tomato note gives way to a bright, tangy finish. Try it with a grilled cheese sandwich or crumble a few puffs over tomato soup." },
 ];
 
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
-const assets = await Promise.all(catalog.map(async (product) => {
-  const bytes = await readFile(new URL(`../public/brand-assets/${product.file}`, import.meta.url));
+const galleries: Record<string, { folder: string; captions: string[] }> = {
+  "cheese-bomb": { folder: "cheese-bomb", captions: ["snack feast", "snack showcase", "feast spread", "purple showcase", "cheese explosion"] },
+  "peri-peri": { folder: "peri-peri", captions: ["spice explosion", "spice burst", "neon showcase", "snack flat lay", "spice splash"] },
+  "pudina-masala": { folder: "pudina", captions: ["mint snack showcase", "snack feast", "mint explosion", "snack flat lay", "snack advertisement"] },
+};
+
+async function readImage(file: string, alt: string) {
+  const bytes = await readFile(new URL(`../public/brand-assets/${file}`, import.meta.url));
   if (bytes.length > 5 * 1024 * 1024 || detectImageContentType(bytes) !== "image/webp") {
-    throw new Error(`Invalid catalog WebP: ${product.file}`);
+    throw new Error(`Invalid catalog WebP: ${file}`);
   }
-  return { ...product, bytes, digest: sha256(bytes) };
+  return { bytes, digest: sha256(bytes), alt };
+}
+
+const assets = await Promise.all(catalog.map(async (product) => {
+  const gallery = galleries[product.slug];
+  const photos = await Promise.all([
+    readImage(product.file, `BROS MAKHANA ${product.name} 60 g pack`),
+    ...(gallery?.captions.map((caption, index) => readImage(
+      `products/${gallery.folder}/${gallery.folder}-${index + 1}.webp`,
+      `BROS MAKHANA ${product.name} Makhana – ${caption}`,
+    )) ?? []),
+  ]);
+  return { ...product, photos };
 }));
 
 config({ path: ".env.local", quiet: true });
@@ -62,26 +81,30 @@ try {
       );
       if (record?.sku !== sku) throw new Error("Catalog slug belongs to a different product.");
 
-      const objectKey = `products/${record.id}/pack-${product.digest}.webp`;
       const { rows: images } = await client.query<{ object_key: string; is_primary: boolean; position: number }>(
         "SELECT object_key, is_primary, position FROM product_images WHERE product_id=$1 ORDER BY position DESC",
         [record.id],
       );
-      if (!images.some((image) => image.object_key === objectKey)) {
-        if (images.length >= 5) throw new Error("Product gallery is full.");
-        await productFiles.upload(objectKey, product.bytes, { contentType: "image/webp" });
-        await client.query(
-          `INSERT INTO product_images (product_id, object_key, alt_text, position, is_primary)
-           VALUES ($1, $2, $3, $4, $5)`,
-          [record.id, objectKey, `BROS MAKHANA ${product.name} 60 g pack`,
-            (images[0]?.position ?? -1) + 1, !images.some((image) => image.is_primary)],
-        );
-      }
-
-      currentStep = `verify uploaded ${product.name} image`;
-      const storedFile = await productFiles.download(objectKey);
-      if (storedFile.type !== "image/webp" || sha256(new Uint8Array(await storedFile.arrayBuffer())) !== product.digest) {
-        throw new Error("Stored image differs from the source.");
+      let position = (images[0]?.position ?? -1) + 1;
+      const existing = new Set(images.map((image) => image.object_key));
+      for (const [index, photo] of product.photos.entries()) {
+        const objectKey = `products/${record.id}/${index === 0 ? "pack" : "gallery"}-${photo.digest}.webp`;
+        if (!existing.has(objectKey)) {
+          currentStep = `upload ${photo.alt}`;
+          if (existing.size >= maximumProductImages) throw new Error("Product gallery is full.");
+          await productFiles.upload(objectKey, photo.bytes, { contentType: "image/webp" });
+          await client.query(
+            `INSERT INTO product_images (product_id, object_key, alt_text, position, is_primary)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [record.id, objectKey, photo.alt, position++, index === 0 && !images.some((image) => image.is_primary)],
+          );
+          existing.add(objectKey);
+        }
+        currentStep = `verify uploaded ${photo.alt}`;
+        const storedFile = await productFiles.download(objectKey);
+        if (storedFile.type !== "image/webp" || sha256(new Uint8Array(await storedFile.arrayBuffer())) !== photo.digest) {
+          throw new Error("Stored image differs from the source.");
+        }
       }
     }
     currentStep = "commit the catalog import";

@@ -7,14 +7,6 @@ type ContentSection = {
   content: ReactNode;
 };
 
-export function OwnerInput({ children }: { children: ReactNode }) {
-  return (
-    <span className="inline-block rounded-md border border-primary/20 bg-accent/30 px-2 py-0.5 font-bold text-primary">
-      [OWNER INPUT REQUIRED: {children}]
-    </span>
-  );
-}
-
 export function ContentPage({
   eyebrow,
   title,

@@ -1,22 +1,37 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
-import { ContentPage, OwnerInput } from "@/components/content/content-page";
+import { PolicyPage } from "@/components/content/policy-page";
 
 export const metadata: Metadata = { title: "Privacy policy", alternates: { canonical: "/privacy" } };
 
 export default function PrivacyPage() {
   return (
-    <ContentPage
-      eyebrow="Legal"
-      title="Privacy policy"
-      intro="This policy describes the data used to operate the BROS MAKHANA store. It must be reviewed against the final analytics, marketing and support tools before launch."
+    <PolicyPage
+      path="/privacy"
+      title={<>Privacy <em>policy</em></>}
+      intro="This overview explains what information the BROS MAKHANA store uses when you shop, pay or contact us."
       sections={[
-        { title: "Who controls your information", content: <p><OwnerInput>legal entity name, registered address and privacy contact</OwnerInput></p> },
-        { title: "Information we process", content: <p>Checkout and support may require contact details, delivery address, order details and technical security data. Payment credentials are entered with the payment provider; the store retains provider references and payment status rather than full card details.</p> },
-        { title: "Why we use it", content: <p>To fulfil orders, process and reconcile payments, provide support, prevent abuse, maintain records and meet applicable legal obligations. <OwnerInput>approved marketing-consent process, if marketing is enabled</OwnerInput></p> },
-        { title: "Service providers", content: <p>Operational data may be processed by hosting, database, image, payment and delivery providers as needed to run the store. <OwnerInput>final provider list and delivery partner</OwnerInput></p> },
-        { title: "Retention and rights", content: <p><OwnerInput>approved retention schedule and process for privacy requests</OwnerInput>. Some records may need to be retained to meet tax, accounting, fraud-prevention or legal obligations.</p> },
-        { title: "Security and updates", content: <p>Reasonable safeguards are used, but no online service can promise absolute security. Material policy updates should be dated and published here.</p> },
+        {
+          title: "Information you provide",
+          body: <p>When you order, we use your name, email, phone number, delivery address and the items you select. If you contact support, we also use your message and any order details you share.</p>,
+        },
+        {
+          title: "How we use it",
+          body: <p>We use this information to manage your account, prepare orders, arrange delivery, check payments and respond to questions. Technical records help us investigate errors and prevent misuse.</p>,
+        },
+        {
+          title: "Payments and service providers",
+          body: <p>Razorpay handles payment credentials. The store keeps payment references and status information. Hosting, database and delivery providers may process information needed for their part of the service.</p>,
+        },
+        {
+          title: "Storage and retention",
+          body: <p>Your browser stores your bag and wishlist so you can return to them. We may need to keep order and payment records for accounting, refunds and dispute resolution.</p>,
+        },
+        {
+          title: "Questions about your data",
+          body: <p>To ask about your information or request a correction or deletion, <Link href="/contact">contact us</Link> from the email address linked to your account. Please leave out passwords, card details and one-time codes.</p>,
+        },
       ]}
     />
   );

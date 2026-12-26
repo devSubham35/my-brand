@@ -1,21 +1,37 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
-import { ContentPage, OwnerInput } from "@/components/content/content-page";
+import { PolicyPage } from "@/components/content/policy-page";
 
-export const metadata: Metadata = { title: "Return and refund policy", alternates: { canonical: "/returns-refunds" } };
+export const metadata: Metadata = { title: "Returns & refunds", alternates: { canonical: "/returns-refunds" } };
 
 export default function ReturnsRefundsPage() {
   return (
-    <ContentPage
-      eyebrow="Customer policy"
-      title="Returns & refunds"
-      intro="This draft avoids promising an outcome until the owner approves the final food-product return and refund rules."
+    <PolicyPage
+      path="/returns-refunds"
+      title={<>Returns <em>&amp; refunds</em></>}
+      intro="Received the wrong flavour or a damaged pack? Here’s what to share so we can look into your order."
       sections={[
-        { title: "Eligibility", content: <p><OwnerInput>approved eligibility rules for incorrect, damaged, tampered or defective food products</OwnerInput></p> },
-        { title: "How to raise a request", content: <p>Provide the order reference, issue description and requested evidence through <OwnerInput>verified support channel</OwnerInput> within <OwnerInput>approved reporting window</OwnerInput>.</p> },
-        { title: "Assessment", content: <p>Requests will be assessed against the approved policy and applicable consumer law. No refund, replacement or timeline is guaranteed by this draft.</p> },
-        { title: "Approved refunds", content: <p><OwnerInput>refund method, processing timeline and bank-settlement caveat</OwnerInput></p> },
-        { title: "Cancellations", content: <p><OwnerInput>cancellation eligibility before dispatch and any applicable conditions</OwnerInput></p> },
+        {
+          title: "Check the parcel",
+          body: <p>Keep the packaging and take clear photos of the parcel, the affected pack and its batch details. Note which flavour and how many packs were affected.</p>,
+        },
+        {
+          title: "Send a request",
+          body: <p>Find your order reference in <Link href="/account/orders">My orders</Link>. Use the details on our <Link href="/contact">contact page</Link> to send the reference, a short description and any photos.</p>,
+        },
+        {
+          title: "Returns and replacements",
+          body: <p>Please contact us before sending food products back. Return eligibility, reporting windows and replacement options haven’t been finalised yet.</p>,
+        },
+        {
+          title: "Refunds",
+          body: <p>Ask support to confirm the amount, payment method and expected timing for any approved refund. Keep your payment reference handy.</p>,
+        },
+        {
+          title: "Cancellations",
+          body: <p>If you need to cancel, contact us as soon as possible. Include the current <Link href="/shipping-policy">shipping stage</Link> so we can check what’s possible.</p>,
+        },
       ]}
     />
   );

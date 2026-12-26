@@ -46,9 +46,9 @@ function PasswordInput({
   return (
     <label className="block text-sm font-bold text-primary">
       {label}
-      <span className="relative block">
-        <Input {...registration} type={visible ? "text" : "password"} autoComplete={autoComplete} placeholder={placeholder} className={inputClassName} />
-        <Button type="button" variant="ghost" size="icon" onClick={() => setVisible((value) => !value)} className="absolute right-3 top-1/2 size-8 -translate-y-1/2 text-primary/50" aria-label={visible ? "Hide password" : "Show password"}>
+      <span className="relative mt-2 block">
+        <Input {...registration} type={visible ? "text" : "password"} autoComplete={autoComplete} placeholder={placeholder} className={`${inputClassName} mt-0`} />
+        <Button type="button" variant="ghost" size="icon" onClick={() => setVisible((value) => !value)} className="absolute inset-y-0 right-3 my-auto size-8 text-primary/50 active:translate-y-0" aria-label={visible ? "Hide password" : "Show password"}>
           {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
         </Button>
       </span>

@@ -1,22 +1,37 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
-import { ContentPage, OwnerInput } from "@/components/content/content-page";
+import { PolicyPage } from "@/components/content/policy-page";
 
-export const metadata: Metadata = { title: "Terms and conditions", alternates: { canonical: "/terms" } };
+export const metadata: Metadata = { title: "Terms & conditions", alternates: { canonical: "/terms" } };
 
 export default function TermsPage() {
   return (
-    <ContentPage
-      eyebrow="Legal"
-      title="Terms & conditions"
-      intro="These draft terms must be reviewed and approved by the business owner before commercial launch."
+    <PolicyPage
+      path="/terms"
+      title={<>Terms <em>&amp; conditions</em></>}
+      intro="These terms cover browsing BROS MAKHANA, placing an order and getting help with a purchase. They’re under review ahead of commercial launch."
       sections={[
-        { title: "Business identity", content: <p>The store is operated by <OwnerInput>legal entity name, constitution and registered address</OwnerInput>.</p> },
-        { title: "Products and information", content: <p>Product availability may change. Verified pack information and the price payable will be shown before purchase. Images are illustrative and should not replace mandatory label information.</p> },
-        { title: "Orders and payment", content: <p>An order is accepted only when confirmed by the store. Payment is processed by Razorpay under its applicable terms. The store may reject or cancel an order where payment, inventory, address or fraud checks fail, subject to applicable law.</p> },
-        { title: "Shipping, cancellations and refunds", content: <p>The published Shipping Policy and Return and Refund Policy form part of these terms once their owner-input placeholders are approved.</p> },
-        { title: "Acceptable use", content: <p>Do not misuse the website, attempt unauthorised access, submit fraudulent orders or interfere with store operation.</p> },
-        { title: "Liability and governing terms", content: <p><OwnerInput>lawyer-approved liability wording, governing law, jurisdiction and grievance contact</OwnerInput></p> },
+        {
+          title: "Products and pricing",
+          body: <p>Check the flavour, pack size, quantity and price before paying. Product images are illustrative. Refer to the pack for ingredients, allergens and nutrition information.</p>,
+        },
+        {
+          title: "Orders and payment",
+          body: <p>Review your delivery address and the full total at checkout. Razorpay processes payments. An order is accepted when the store confirms it. If a payment goes through without confirmation, contact us with the payment reference.</p>,
+        },
+        {
+          title: "Availability",
+          body: <p>Stock can change. An order may be declined or cancelled if we can’t confirm payment, fulfil the items or deliver to the address provided.</p>,
+        },
+        {
+          title: "Delivery and refunds",
+          body: <p>See our <Link href="/shipping-policy">shipping policy</Link> for delivery stages and charges. For cancellations, incorrect items or damaged packs, visit <Link href="/returns-refunds">returns and refunds</Link>.</p>,
+        },
+        {
+          title: "Using your account",
+          body: <p>Keep your sign-in details private. Do not submit fraudulent orders, access someone else’s account or interfere with the store. Our <Link href="/privacy">privacy policy</Link> explains how we use your information.</p>,
+        },
       ]}
     />
   );

@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { pool } from "@/db";
 import { PRODUCTS_CACHE_TAG } from "@/data/cache-tags";
+import { maximumProductImages } from "@/lib/product-images";
 import { productFiles } from "@/lib/storage";
 import { AdminAuthorizationError, requireAdmin } from "@/server/admin/auth";
 import { detectImageContentType, isSameOriginRequest } from "@/server/admin/request-security";
@@ -18,7 +19,6 @@ const allowedTypes = new Map([
   ["image/webp", "webp"],
 ]);
 const maximumBytes = 5 * 1024 * 1024;
-const maximumProductImages = 5;
 
 class ProductImageLimitError extends Error {}
 
@@ -102,7 +102,7 @@ export async function POST(
     }
     if (error instanceof ProductImageLimitError) {
       return Response.json(
-        { code: "image_limit_reached", message: "A product can have a maximum of 5 images." },
+        { code: "image_limit_reached", message: `A product can have a maximum of ${maximumProductImages} images.` },
         { status: 409 },
       );
     }

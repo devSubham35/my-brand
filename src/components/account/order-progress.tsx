@@ -8,15 +8,15 @@ const stages = [
   { status: "delivered", label: "Delivered", icon: House },
 ];
 
-export function OrderProgress({ status }: { status: string }) {
+export function OrderProgress({ status }: { status: string } | { status?: never; overview: true }) {
   const current = stages.findIndex(stage => stage.status === status);
-  if (current < 0) {
+  if (status !== undefined && current < 0) {
     const label = status === "pending_payment" ? "Awaiting payment" : `Order ${status.replaceAll("_", " ")}`;
     return <p className="order-progress-note">{label}</p>;
   }
 
   return (
-    <ol className="order-progress" aria-label="Delivery progress">
+    <ol className="order-progress" aria-label={status === undefined ? "Delivery stages" : "Delivery progress"}>
       {stages.map(({ status, label, icon: Icon }, index) => (
         <li key={status} aria-current={index === current ? "step" : undefined} data-reached={index <= current}>
           <span>{index < current ? <Check /> : <Icon />}</span>

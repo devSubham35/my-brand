@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { BrandMark } from "@/components/brand/brand-mark";
 import { OpenCartButton } from "@/components/cart/open-cart-button";
+import { policies } from "@/components/content/policy-page";
 
 const footerLinkClass = "w-fit text-background/65 transition-colors hover:text-accent focus-visible:outline-none focus-visible:text-accent";
 
@@ -26,10 +27,7 @@ export function SiteFooter() {
         </nav>
         <nav className="grid content-start gap-3 text-sm font-semibold" aria-label="Footer policy links">
           <p className="mb-1 text-xs font-black uppercase tracking-[0.18em] text-accent">Policies</p>
-          <Link href="/shipping-policy" className={footerLinkClass}>Shipping</Link>
-          <Link href="/returns-refunds" className={footerLinkClass}>Returns & refunds</Link>
-          <Link href="/privacy" className={footerLinkClass}>Privacy</Link>
-          <Link href="/terms" className={footerLinkClass}>Terms</Link>
+          {policies.map(({ href, label }) => <Link key={href} href={href} className={footerLinkClass}>{label}</Link>)}
         </nav>
       </div>
       <div className="relative mx-auto flex max-w-7xl flex-col gap-2 pt-6 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-background/35 sm:flex-row sm:justify-between">

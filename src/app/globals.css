@@ -195,18 +195,16 @@
   paint-order: stroke fill;
 }
 
-.diagonal-lime::before {
-  position: absolute;
-  inset: 0;
-  content: "";
-  pointer-events: none;
-  background-image: repeating-linear-gradient(
+.admin-login {
+  background: repeating-linear-gradient(
     128deg,
-    transparent 0,
-    transparent 5rem,
-    rgb(24 61 43 / 0.045) 5rem,
-    rgb(24 61 43 / 0.045) 8rem
-  );
+    transparent 0 5rem,
+    rgb(24 61 43 / 0.045) 5rem 8rem
+  ) var(--secondary);
+}
+
+.admin-login header {
+  background: repeating-conic-gradient(from 5deg at 50% 85%, transparent 0 10deg, rgb(255 146 46 / 5%) 10deg 20deg) var(--primary);
 }
 
 .savings-banner {
