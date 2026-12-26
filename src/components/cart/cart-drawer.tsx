@@ -172,7 +172,7 @@ function CartDrawerContents({ closeDrawer }: { closeDrawer: () => void }) {
         {unavailableItems.map((item) => (
           <article key={item.productId} className="flex items-center justify-between gap-3 rounded-2xl border border-red-900/15 bg-red-50 p-4">
             <div><h2 className="text-sm font-black text-red-950">Product unavailable</h2><p className="mt-1 text-xs text-red-900/65">Remove it to continue.</p></div>
-            <RemoveCartItemButton productName="Unavailable item" unavailable size="default" onRemove={() => {
+            <RemoveCartItemButton productName="Unavailable item" size="default" onRemove={() => {
               removeItem(item.productId);
               if (items.length === 1) closeDrawer();
             }} className="text-red-900 hover:bg-red-100" />

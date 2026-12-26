@@ -4,7 +4,6 @@ import { useMutation } from "@tanstack/react-query";
 import { CreditCard, LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -76,6 +75,7 @@ export function RazorpayPaymentButton({
   confirmationToken,
 }: RazorpayPaymentButtonProps) {
   const router = useRouter();
+  const [message, setMessage] = useState("");
   const [state, setState] = useState<"idle" | "starting" | "verifying">("idle");
   const initiationMutation = useMutation({
     mutationFn: async () => {
@@ -115,6 +115,7 @@ export function RazorpayPaymentButton({
   });
 
   async function startPayment() {
+    setMessage("");
     setState("starting");
     try {
       const [payment] = await Promise.all([
@@ -140,35 +141,29 @@ export function RazorpayPaymentButton({
           setState("verifying");
           void verificationMutation.mutateAsync(response)
             .then((verified) => {
-              if (verified.outcome === "review_required") {
-                toast.warning("Payment received — review required.", {
-                  description: "The order has not been confirmed yet.",
-                  duration: 8000,
-                });
-              } else {
-                toast.success("Payment completed.");
-              }
+              setMessage(verified.outcome === "review_required"
+                ? "Payment received. Your order is awaiting review and is not yet confirmed."
+                : "Payment completed.");
               router.refresh();
             })
             .catch((error: unknown) => {
-              toast.error(
+              setMessage(
                 error instanceof Error
                   ? error.message
                   : "Payment verification is still pending.",
-                { duration: 8000 },
               );
             })
             .finally(() => setState("idle"));
         },
       });
       checkout.on("payment.failed", (response) => {
-        toast.error(response.error?.description ?? "Payment failed. You can safely retry.");
+        setMessage(response.error?.description ?? "Payment failed. You can safely retry.");
         setState("idle");
       });
       checkout.open();
       setState("idle");
     } catch (error: unknown) {
-      toast.error(error instanceof Error ? error.message : "Payment could not be started.");
+      setMessage(error instanceof Error ? error.message : "Payment could not be started.");
       setState("idle");
     }
   }
@@ -185,6 +180,7 @@ export function RazorpayPaymentButton({
       >
         {state === "idle" ? <><CreditCard className="size-4" />Pay with Razorpay</> : <><LoaderCircle className="size-4 animate-spin" />{state === "verifying" ? "Verifying payment…" : "Starting payment…"}</>}
       </Button>
+      {message && <p role="status" className="mt-3 rounded-lg bg-white p-3 text-sm text-primary">{message}</p>}
       <p className="mt-3 text-center text-xs leading-5 text-white/80">Choose from available payment methods in Razorpay.</p>
     </div>
   );

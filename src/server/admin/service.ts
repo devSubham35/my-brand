@@ -54,6 +54,8 @@ export const settingsInputSchema = z.object({
   contactInformation: z.string().trim().max(1000),
   supportEmail: z.email().or(z.literal("")),
   supportPhone: z.string().trim().regex(/^(?:[6-9]\d{9})?$/),
+  supportHours: z.string().trim().max(200),
+  supportInstructions: z.string().trim().max(1000),
   defaultShippingPaise: z.coerce.number().int().nonnegative(),
   freeShippingThresholdPaise: z.coerce.number().int().nonnegative(),
   lowStockThreshold: z.coerce.number().int().nonnegative().max(100000),
@@ -494,15 +496,33 @@ export async function listRefunds() {
   )).rows;
 }
 
-export async function listAuditLogs(limit = 50) {
+export async function listAuditActions() {
+  const { rows } = await pool.query<{ action: string }>(
+    "SELECT DISTINCT action FROM admin_audit_logs ORDER BY action",
+  );
+  return rows.map(({ action }) => action);
+}
+
+export async function listAuditLogs({ category, action, search, limit, offset }: {
+  category: string;
+  action: string;
+  search: string;
+  limit: number;
+  offset: number;
+}) {
   return (await pool.query<{
     id: string; admin_email: string; action: string; entity_type: string;
     entity_id: string; created_at: Date;
   }>(
     `SELECT l.id,a.email AS admin_email,l.action,l.entity_type,l.entity_id,l.created_at
        FROM admin_audit_logs l JOIN admins a ON a.id=l.admin_id
-      ORDER BY l.created_at DESC LIMIT $1`,
-    [limit],
+      WHERE ($1 = '' OR split_part(l.action, '.', 1) = $1)
+        AND ($2 = '' OR l.action = $2)
+        AND ($3 = '' OR strpos(lower(a.email), lower($3)) > 0
+             OR strpos(lower(l.entity_id), lower($3)) > 0
+             OR strpos(lower(l.action), lower($3)) > 0)
+      ORDER BY l.created_at DESC, l.id DESC LIMIT $4 OFFSET $5`,
+    [category, action, search, limit, offset],
   )).rows;
 }
 
@@ -510,9 +530,10 @@ export async function getStoreSettings() {
   await pool.query("INSERT INTO store_settings (id) VALUES ('default') ON CONFLICT (id) DO NOTHING");
   const result = await pool.query<{
     store_name: string; contact_information: string; support_email: string; support_phone: string;
+    support_hours: string; support_instructions: string;
     default_shipping_paise: number; free_shipping_threshold_paise: number; low_stock_threshold: number; announcement: string;
   }>(
-    `SELECT store_name,contact_information,support_email,support_phone,default_shipping_paise,
+    `SELECT store_name,contact_information,support_email,support_phone,support_hours,support_instructions,default_shipping_paise,
             free_shipping_threshold_paise,low_stock_threshold,announcement FROM store_settings WHERE id='default'`,
   );
   return result.rows[0];
@@ -529,15 +550,17 @@ export async function updateStoreSettings(
     const before = await client.query<Record<string, unknown>>("SELECT * FROM store_settings WHERE id='default' FOR UPDATE");
     await client.query(
       `INSERT INTO store_settings
-        (id,store_name,contact_information,support_email,support_phone,default_shipping_paise,
+        (id,store_name,contact_information,support_email,support_phone,support_hours,support_instructions,default_shipping_paise,
          free_shipping_threshold_paise,low_stock_threshold,announcement,created_at,updated_at)
-       VALUES ('default',$1,$2,$3,$4,$5,$6,$7,$8,now(),now())
+       VALUES ('default',$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,now(),now())
        ON CONFLICT (id) DO UPDATE SET store_name=EXCLUDED.store_name,
          contact_information=EXCLUDED.contact_information,support_email=EXCLUDED.support_email,
-         support_phone=EXCLUDED.support_phone,default_shipping_paise=EXCLUDED.default_shipping_paise,
+         support_phone=EXCLUDED.support_phone,support_hours=EXCLUDED.support_hours,
+         support_instructions=EXCLUDED.support_instructions,default_shipping_paise=EXCLUDED.default_shipping_paise,
          free_shipping_threshold_paise=EXCLUDED.free_shipping_threshold_paise,
          low_stock_threshold=EXCLUDED.low_stock_threshold,announcement=EXCLUDED.announcement,updated_at=now()`,
       [input.storeName,input.contactInformation,input.supportEmail,input.supportPhone,
+       input.supportHours,input.supportInstructions,
        input.defaultShippingPaise,input.freeShippingThresholdPaise,input.lowStockThreshold,input.announcement],
     );
     await writeAudit(client, admin.id, { action: "settings.updated", entityType: "store_settings", entityId: "default", before: before.rows[0], after: input });

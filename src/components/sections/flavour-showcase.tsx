@@ -6,21 +6,43 @@ import Image from "next/image";
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 
-type Slide = { slug: string; src: string; name: string; tone: string };
+type Slide = { slug: string; src: string; name: string };
+
+const garnishes = new Map([
+  ["tangy-tomato", ["tomato", "wedge", "spiced"]],
+  ["classic-salted", ["salt", "salt", "puff"]],
+  ["pudina-masala", ["mint", "mint", "puff"]],
+  ["cheese-bomb", ["cheese", "cube", "puff"]],
+  ["peri-peri", ["chilli", "chilli", "spiced"]],
+]);
 
 export function FlavourShowcase({ slides }: { slides: Slide[] }) {
   const [index, setIndex] = useState(0);
   const active = slides[index] ?? slides[0];
+  const [primary, secondary, puff] = garnishes.get(active?.slug) ?? ["puff", "puff", "puff"];
   const direction = useRef(0);
   const pack = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
-    if (!direction.current || !pack.current) return;
+    if (!pack.current) return;
     const media = gsap.matchMedia(pack.current);
     media.add("(prefers-reduced-motion: no-preference)", () => {
-      gsap.timeline({ defaults: { ease: "power3.out" } })
+      const intro = gsap.timeline({ defaults: { ease: "power3.out" } });
+      if (direction.current) intro
         .from("[data-pack]", { rotation: 16 * direction.current, xPercent: 9 * direction.current, scale: .78, opacity: .25, duration: .6 })
         .from("[data-flavour-name]", { y: 6, opacity: .4, duration: .35 }, .08);
+      intro.from(".snack-ingredient", {
+        xPercent: (i) => i % 2 ? -115 : 115,
+        yPercent: (i) => i < 2 ? 70 : -65,
+        rotation: (i) => i % 2 ? -38 : 38,
+        scale: .35, opacity: 0, stagger: .055, duration: .72, ease: "back.out(1.4)",
+      }, direction.current ? .06 : .22);
+      gsap.to(".snack-ingredient", {
+        y: (i) => i % 2 ? 8 : -10,
+        rotation: (i) => i % 2 ? "+=9" : "-=8",
+        duration: 2.4, ease: "sine.inOut", repeat: -1, yoyo: true,
+        stagger: .18, delay: 1,
+      });
     });
     return () => media.revert();
   }, [active]);
@@ -31,9 +53,14 @@ export function FlavourShowcase({ slides }: { slides: Slide[] }) {
   }
 
   return (
-    <div ref={pack} className="snack-showcase" data-tone={active?.tone} role="group" aria-label="Featured flavours">
+    <div ref={pack} className="snack-showcase" data-product={active?.slug} role="group" aria-label="Featured flavours">
       <div className="snack-stage">
         <div className="snack-orbit" aria-hidden="true" />
+        <div className="snack-ingredients" aria-hidden="true">
+          {[primary, puff, "puff", secondary, puff, "puff"].map((item, slot) => (
+            <span key={slot} className="snack-ingredient" data-item={item} />
+          ))}
+        </div>
         <div className="snack-float">
           {active ? (
             <Link data-pack key={active.slug} href={`/products/${active.slug}`}>

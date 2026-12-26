@@ -9,19 +9,19 @@ import { getServerEnvironment } from "../src/lib/env/server";
 import { detectImageContentType } from "../src/server/admin/request-security";
 
 const catalog = [
-  { slug: "classic-salted", name: "Classic Salted", file: "clasic_salted.png", description: "Classic salted makhana with a simple, savoury flavour." },
-  { slug: "cheese-bomb", name: "Cheese Bomb", file: "cheese_bomb.png", description: "Makhana with a bold, cheesy flavour." },
-  { slug: "peri-peri", name: "Peri Peri", file: "peri_peri.png", description: "Makhana with a punchy, spicy peri peri flavour." },
-  { slug: "pudina-masala", name: "Pudina Masala", file: "pudina_masala.png", description: "Makhana with a cool mint and savoury masala flavour." },
-  { slug: "tangy-tomato", name: "Tangy Tomato", file: "tangy_tomato.png", description: "Makhana with a bright, tangy tomato flavour." },
+  { slug: "classic-salted", name: "Classic Salted", file: "clasic_salted.webp", description: "Classic salted makhana with a simple, savoury flavour." },
+  { slug: "cheese-bomb", name: "Cheese Bomb", file: "cheese_bomb.webp", description: "Makhana with a bold, cheesy flavour." },
+  { slug: "peri-peri", name: "Peri Peri", file: "peri_peri.webp", description: "Makhana with a punchy, spicy peri peri flavour." },
+  { slug: "pudina-masala", name: "Pudina Masala", file: "pudina_masala.webp", description: "Makhana with a cool mint and savoury masala flavour." },
+  { slug: "tangy-tomato", name: "Tangy Tomato", file: "tangy_tomato.webp", description: "Makhana with a bright, tangy tomato flavour." },
 ];
 
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
 const assets = await Promise.all(catalog.map(async (product) => {
   const bytes = await readFile(new URL(`../public/brand-assets/${product.file}`, import.meta.url));
-  if (bytes.length > 5 * 1024 * 1024 || detectImageContentType(bytes) !== "image/png") {
-    throw new Error(`Invalid catalog PNG: ${product.file}`);
+  if (bytes.length > 5 * 1024 * 1024 || detectImageContentType(bytes) !== "image/webp") {
+    throw new Error(`Invalid catalog WebP: ${product.file}`);
   }
   return { ...product, bytes, digest: sha256(bytes) };
 }));
@@ -62,14 +62,14 @@ try {
       );
       if (record?.sku !== sku) throw new Error("Catalog slug belongs to a different product.");
 
-      const objectKey = `products/${record.id}/pack-${product.digest}.png`;
+      const objectKey = `products/${record.id}/pack-${product.digest}.webp`;
       const { rows: images } = await client.query<{ object_key: string; is_primary: boolean; position: number }>(
         "SELECT object_key, is_primary, position FROM product_images WHERE product_id=$1 ORDER BY position DESC",
         [record.id],
       );
       if (!images.some((image) => image.object_key === objectKey)) {
         if (images.length >= 5) throw new Error("Product gallery is full.");
-        await productFiles.upload(objectKey, product.bytes, { contentType: "image/png" });
+        await productFiles.upload(objectKey, product.bytes, { contentType: "image/webp" });
         await client.query(
           `INSERT INTO product_images (product_id, object_key, alt_text, position, is_primary)
            VALUES ($1, $2, $3, $4, $5)`,
@@ -80,7 +80,7 @@ try {
 
       currentStep = `verify uploaded ${product.name} image`;
       const storedFile = await productFiles.download(objectKey);
-      if (storedFile.type !== "image/png" || sha256(new Uint8Array(await storedFile.arrayBuffer())) !== product.digest) {
+      if (storedFile.type !== "image/webp" || sha256(new Uint8Array(await storedFile.arrayBuffer())) !== product.digest) {
         throw new Error("Stored image differs from the source.");
       }
     }

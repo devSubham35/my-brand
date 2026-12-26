@@ -20,12 +20,14 @@ export function ContentPage({
   title,
   intro,
   illustration,
+  showcase,
   sections,
 }: {
   eyebrow: string;
   title: string;
   intro: ReactNode;
   illustration?: string;
+  showcase?: ReactNode;
   sections: ContentSection[];
 }) {
   return (
@@ -48,6 +50,7 @@ export function ContentPage({
           </section>
         ))}
       </div>
+      {showcase && <div className="editorial-showcase">{showcase}</div>}
     </article>
   );
 }

@@ -73,7 +73,9 @@ export function AccountDrawer({ view, setView, user, refreshSession, openWishlis
         data-lenis-prevent
       >
         <div className="flex items-center justify-between border-b border-primary/15 pb-5">
-          <BrandMark className="h-12" />
+          <div className="rounded-xl bg-primary px-3 py-1.5">
+            <BrandMark className="h-16" sizes="106px" />
+          </div>
           <DialogClose aria-label="Close account" className="grid size-11 cursor-pointer place-items-center rounded-full border border-primary/25 hover:bg-secondary">
             <X className="size-5" />
           </DialogClose>

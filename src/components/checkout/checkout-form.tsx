@@ -7,7 +7,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { OpenCartButton } from "@/components/cart/open-cart-button";
@@ -34,6 +33,7 @@ export function CheckoutForm({ customerName, customerEmail }: { customerName: st
   const router = useRouter();
   const items = useCartStore((state) => state.items);
   const clearCart = useCartStore((state) => state.clearCart);
+  const [orderError, setOrderError] = useState("");
   const [idempotencyKey, setIdempotencyKey] = useState("");
   const productIds = items.map(({ productId }) => productId);
   const productsQuery = useCartProducts(productIds);
@@ -102,18 +102,18 @@ export function CheckoutForm({ customerName, customerEmail }: { customerName: st
 
   const onSubmit = handleSubmit(async (details) => {
     if (items.length === 0 || hasCartIssue || currentSummaryStatus !== "ready") return;
+    setOrderError("");
     const requestKey = idempotencyKey || crypto.randomUUID();
     if (!idempotencyKey) setIdempotencyKey(requestKey);
 
     try {
       const order = await checkoutMutation.mutateAsync({ details, requestKey });
       clearCart();
-      toast.success("Order created successfully.");
       router.push(
         `/orders/${encodeURIComponent(order.orderReference)}/confirmation?token=${encodeURIComponent(order.confirmationToken)}`,
       );
     } catch (error: unknown) {
-      toast.error(
+      setOrderError(
         error instanceof Error
           ? error.message
           : "We could not create your order. No payment was taken.",
@@ -201,6 +201,7 @@ export function CheckoutForm({ customerName, customerEmail }: { customerName: st
             </>
           )}
           {currentSummaryStatus === "ready" && hasCartIssue && <p className="mt-5 rounded-xl bg-red-100 p-3 text-xs font-bold leading-5 text-red-900">Your bag contains an unavailable item or quantity. Return to your bag to update it.</p>}
+          {orderError && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-900">{orderError}</p>}
           <Button type="submit" variant="lime" size="lg" className="mt-6 w-full" disabled={isSubmitting || currentSummaryStatus !== "ready" || hasCartIssue || items.length === 0}>
             {isSubmitting ? <><LoaderCircle className="size-4 animate-spin" />Creating order…</> : <>Create order <ArrowRight className="size-4" /></>}
           </Button>

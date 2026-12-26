@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Asterisk, PackageOpen } from "lucide-react";
 
 import { ProductCard } from "@/components/products/product-card";
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ProductsPage() {
+  await connection();
   const products = await getProducts();
 
   return (
@@ -24,11 +26,15 @@ export default async function ProductsPage() {
           <h1 className="snack-title">Choose your<br /><em>kind of loud.</em></h1>
           <p className="mt-5 max-w-md leading-7">Explore the current product range, pack sizes, prices and live stock availability.</p>
         </div>
-        <div className="shelf-packs" aria-hidden="true">
-          {["tandoori", "pudina", "cheesy"].map((flavour) => (
-            <Image loading="eager" key={flavour} src={`/images/bros-${flavour}.webp`} alt="" width={1254} height={1254} sizes="(max-width: 760px) 53vw, 29vw" />
-          ))}
-        </div>
+        <Image
+          className="shelf-packs"
+          src="/brand-assets/three-flavour-mockup.png"
+          alt="Bros Makhana Peri Peri, Pudina Masala and Cheese Bomb packs"
+          width={1659}
+          height={948}
+          sizes="(max-width: 760px) 100vw, (max-width: 1440px) 54vw, 744px"
+          loading="eager"
+        />
       </section>
 
       <section>

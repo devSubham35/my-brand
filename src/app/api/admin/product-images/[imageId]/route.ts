@@ -1,4 +1,5 @@
-import { revalidateTag } from "next/cache";
+import { revalidateTag, unstable_cache } from "next/cache";
+import sharp from "sharp";
 import { z } from "zod";
 
 import { pool } from "@/db";
@@ -9,8 +10,22 @@ import { isSameOriginRequest } from "@/server/admin/request-security";
 
 export const runtime = "nodejs";
 
+const getThumbnail = unstable_cache(
+  async (objectKey: string, edge: number) => {
+    const file = await productFiles.download(objectKey);
+    const thumbnail = await sharp(await file.arrayBuffer())
+      .rotate()
+      .resize(edge, edge, { fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 78 })
+      .toBuffer();
+    return thumbnail.toString("base64");
+  },
+  ["admin-product-image-thumbnail-v1"],
+  { revalidate: 86400 },
+);
+
 export async function GET(
-  _request: Request,
+  request: Request,
   context: RouteContext<"/api/admin/product-images/[imageId]">,
 ) {
   try {
@@ -24,13 +39,21 @@ export async function GET(
     );
     if (!rows[0]) return new Response("Not found", { status: 404 });
 
-    const file = await productFiles.download(rows[0].object_key);
+    const objectKey = rows[0].object_key;
+    const variant = new URL(request.url).searchParams.get("variant");
+    const edge = variant === "table" ? 96 : variant === "gallery" ? 360 : null;
+    const headers = {
+      "cache-control": "private, no-store",
+      "x-content-type-options": "nosniff",
+    };
+    if (edge !== null) {
+      const thumbnail = Buffer.from(await getThumbnail(objectKey, edge), "base64");
+      return new Response(thumbnail, { headers: { ...headers, "content-type": "image/webp" } });
+    }
+
+    const file = await productFiles.download(objectKey);
     return new Response(await file.arrayBuffer(), {
-      headers: {
-        "content-type": file.type || "application/octet-stream",
-        "cache-control": "private, no-store",
-        "x-content-type-options": "nosniff",
-      },
+      headers: { ...headers, "content-type": file.type || "application/octet-stream" },
     });
   } catch (error: unknown) {
     if (error instanceof AdminAuthorizationError) {

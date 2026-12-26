@@ -14,10 +14,11 @@ type ProductCardActionsProps = {
   product: CartProduct;
   showWishlist?: boolean;
   compact?: boolean;
+  onAdded?: () => void;
   className?: string;
 };
 
-export function ProductCardActions({ product, showWishlist = false, compact = false, className }: ProductCardActionsProps) {
+export function ProductCardActions({ product, showWishlist = false, compact = false, onAdded, className }: ProductCardActionsProps) {
   const quantity = useCartItemQuantity(product.id);
   const setQuantity = useCartStore((state) => state.setQuantity);
   const maxQuantity = Math.min(MAX_CART_QUANTITY, product.stockQuantity);
@@ -55,6 +56,7 @@ export function ProductCardActions({ product, showWishlist = false, compact = fa
         ) : (
           <AddToCartButton
             product={product}
+            onAdded={onAdded}
             label={compact ? "Add" : "Add to cart"}
             icon="cart"
             className="h-11 min-w-0 flex-1 px-3 text-sm shadow-sm"

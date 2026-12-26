@@ -128,7 +128,7 @@ function WishlistDrawerContents({ closeDrawer }: { closeDrawer: () => void }) {
                     aria-label={`Remove ${product.name} from wishlist`}
                     onClick={() => {
                       removeProduct(product.id);
-                      toast.success(`${product.name} removed from your wishlist.`);
+                      toast.dismiss(product.id);
                       if (productIds.length === 1) closeDrawer();
                     }}
                   >
@@ -144,7 +144,7 @@ function WishlistDrawerContents({ closeDrawer }: { closeDrawer: () => void }) {
                     )}
                     {hasDiscount && <span className="rounded-full bg-accent/25 px-2.5 py-1 text-[0.65rem] font-black text-primary">Save {discountPercent}%</span>}
                   </div>
-                  <ProductCardActions product={product} compact className="w-24 shrink-0" />
+                  <ProductCardActions product={product} onAdded={closeDrawer} compact className="w-24 shrink-0" />
                 </div>
               </div>
             </article>

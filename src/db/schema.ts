@@ -421,6 +421,10 @@ export const storeSettings = pgTable(
     contactInformation: text("contact_information").default("").notNull(),
     supportEmail: text("support_email").default("").notNull(),
     supportPhone: text("support_phone").default("").notNull(),
+    supportHours: text("support_hours").default("").notNull(),
+    supportInstructions: text("support_instructions")
+      .default("For order support, include your order reference. Never send card details, passwords or one-time passwords.")
+      .notNull(),
     defaultShippingPaise: integer("default_shipping_paise").default(4900).notNull(),
     freeShippingThresholdPaise: integer("free_shipping_threshold_paise").default(49900).notNull(),
     lowStockThreshold: integer("low_stock_threshold").default(10).notNull(),

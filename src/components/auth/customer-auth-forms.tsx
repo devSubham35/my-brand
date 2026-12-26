@@ -3,9 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
 
 import {
   loginCustomer,
@@ -59,13 +58,12 @@ function PasswordInput({
 }
 
 function FormMessage({ message, success = false }: { message: string; success?: boolean }) {
-  useEffect(() => {
-    if (!message) return;
-    if (success) toast.success(message);
-    else toast.error(message);
-  }, [message, success]);
-
-  return null;
+  if (!message) return null;
+  return (
+    <p role={success ? "status" : "alert"} className={success ? "text-sm font-bold text-primary" : "text-sm font-bold text-red-700"}>
+      {message}
+    </p>
+  );
 }
 
 type AuthFormProps = {
@@ -99,7 +97,6 @@ export function LoginForm({ next, oauthError, onAuthenticated, onForgot }: AuthF
       }
       return;
     }
-    toast.success("Welcome back.");
     onAuthenticated();
   });
   async function signInWithGoogle() {
@@ -124,7 +121,14 @@ export function LoginForm({ next, oauthError, onAuthenticated, onForgot }: AuthF
   return (
     <div className="space-y-5">
       <Button type="button" variant="outline" size="lg" className="w-full" onClick={signInWithGoogle} disabled={socialPending || isSubmitting}>
-        {socialPending ? <LoaderCircle className="size-4 animate-spin" /> : <span className="text-base font-black">G</span>}
+        {socialPending ? <LoaderCircle className="size-5 animate-spin" /> : (
+          <svg aria-hidden="true" className="size-5" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.75h3.57c2.09-1.92 3.28-4.74 3.28-8.07Z" />
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.68l-3.57-2.75c-.98.66-2.23 1.05-3.71 1.05-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23Z" />
+            <path fill="#FBBC05" d="M5.84 14.09a6.6 6.6 0 0 1 0-4.18V7.07H2.18a11 11 0 0 0 0 9.86l3.66-2.84Z" />
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.2 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38Z" />
+          </svg>
+        )}
         Continue with Google
       </Button>
       <div className="flex items-center gap-3 text-[0.65rem] font-black uppercase tracking-[0.16em] text-muted-foreground"><span className="h-px flex-1 bg-primary/10" />or email<span className="h-px flex-1 bg-primary/10" /></div>
@@ -159,7 +163,6 @@ export function SignupForm({ onAuthenticated }: AuthFormProps) {
       }
       return;
     }
-    toast.success("Account created successfully.");
     onAuthenticated();
   });
   return (
@@ -197,7 +200,6 @@ export function ResetPasswordForm({ token }: { token: string }) {
     const result = await resetCustomerPassword(values);
     setMessage(result.ok ? "" : (result.message ?? ""));
     if (result.ok) {
-      toast.success(result.message ?? "Password updated successfully.");
       router.replace("/?auth=login");
     }
   });

@@ -72,6 +72,7 @@ export function HomeMotion({ children }: { children: ReactNode }) {
           scrollTrigger: { trigger: "#top", start: "top top", end: "bottom top", scrub: .5 },
         })
           .to(".snack-stage", { yPercent: 12, rotation: 9 }, 0)
+          .to(".snack-ingredients", { yPercent: -8, rotation: -6 }, 0)
           .to(".snack-copy", { yPercent: -9 }, 0);
 
       }

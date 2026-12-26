@@ -21,7 +21,23 @@ export function WishlistButton({ productId, productName, className }: WishlistBu
 
   const handleToggle = () => {
     const saved = toggleProduct(productId);
-    toast.success(saved ? `${productName} saved to your wishlist.` : `${productName} removed from your wishlist.`);
+    if (!saved) {
+      toast.dismiss(productId);
+      return;
+    }
+
+    toast.success("Saved to wishlist", {
+      id: productId,
+      description: productName,
+      icon: <Heart className="size-5 fill-current" aria-hidden="true" />,
+      classNames: {
+        toast: "!gap-3 [&&]:!border-primary [&&]:!bg-primary [&&]:!pr-14 [&&]:!shadow-lg",
+        icon: "[&&]:!m-0 [&&]:!size-10 !justify-center rounded-full bg-accent text-primary",
+        title: "[&&]:!font-extrabold [&&]:!text-primary-foreground",
+        description: "[&&]:!mt-0 [&&]:!text-[13px] [&&]:!text-primary-foreground/80 wrap-anywhere",
+        closeButton: "[&&]:!size-9 !transform-none [&&]:!text-primary-foreground/75 [&&]:hover:!bg-white/10 [&&]:focus-visible:!ring-accent [&>svg]:size-4",
+      },
+    });
   };
 
   return (

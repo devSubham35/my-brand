@@ -1,11 +1,12 @@
 import "server-only";
 
 import { unstable_cache } from "next/cache";
+import { connection } from "next/server";
 import { cache } from "react";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { productImages, products } from "@/db/schema";
+import { inventoryReservations, productImages, products } from "@/db/schema";
 import { PRODUCTS_CACHE_TAG } from "@/data/cache-tags";
 
 const productImageUrl = sql<string>`coalesce(
@@ -34,6 +35,18 @@ const productGalleryImages = sql<Array<{ url: string; alt: string }>>`coalesce(
   '[]'::json
 )`;
 
+const availableStock = sql<number>`greatest(0, ${products.stockQuantity} - coalesce(
+  (
+    select sum(${inventoryReservations.quantity})::int
+    from ${inventoryReservations}
+    where ${inventoryReservations.productId} = ${products}.${products.id}
+      and ${inventoryReservations.releasedAt} is null
+      and ${inventoryReservations.consumedAt} is null
+      and ${inventoryReservations.expiresAt} > now()
+  ),
+  0
+))`;
+
 const productCardSelection = {
   id: products.id,
   slug: products.slug,
@@ -44,7 +57,7 @@ const productCardSelection = {
   pricePaise: products.pricePaise,
   compareAtPricePaise: products.compareAtPricePaise,
   packSizeGrams: products.packSizeGrams,
-  stockQuantity: products.stockQuantity,
+  stockQuantity: availableStock,
 };
 
 export type ProductCardData = {
@@ -67,28 +80,13 @@ export type ProductDetailData = ProductCardData & {
   nutrition: (typeof products.$inferSelect)["nutrition"];
 };
 
-const getCachedProducts = unstable_cache(async (): Promise<ProductCardData[]> => {
+export const getProducts = cache(async (): Promise<ProductCardData[]> => {
   return db
     .select(productCardSelection)
     .from(products)
     .where(eq(products.active, true))
     .orderBy(desc(products.stockQuantity), asc(products.name));
-}, ["storefront-products-v8"], { tags: [PRODUCTS_CACHE_TAG], revalidate: 300 });
-
-export const getProducts = cache(getCachedProducts);
-
-const getCachedFeaturedProducts = unstable_cache(
-  async (): Promise<ProductCardData[]> => {
-    return db
-      .select(productCardSelection)
-      .from(products)
-      .where(and(eq(products.active, true), eq(products.featured, true)))
-      .orderBy(desc(products.stockQuantity), asc(products.name))
-      .limit(3);
-  }, ["storefront-featured-products-v8"], { tags: [PRODUCTS_CACHE_TAG], revalidate: 300 },
-);
-
-export const getFeaturedProducts = cache(getCachedFeaturedProducts);
+});
 
 const getCachedShopNavigationProducts = unstable_cache(
   async (): Promise<ProductNavigationData[]> => {
@@ -103,8 +101,9 @@ const getCachedShopNavigationProducts = unstable_cache(
 
 export const getShopNavigationProducts = cache(getCachedShopNavigationProducts);
 
-const getCachedProductBySlug = unstable_cache(
+export const getProductBySlug = cache(
   async (slug: string): Promise<ProductDetailData | null> => {
+    await connection();
     const [product] = await db
       .select({
         ...productCardSelection,
@@ -128,10 +127,8 @@ const getCachedProductBySlug = unstable_cache(
         ? images.map((image) => ({ url: `/api/product-images/${image.id}`, alt: image.alt }))
         : [{ url: product.imageUrl, alt: `${product.name} makhana pack` }],
     };
-  }, ["storefront-product-by-slug-v8"], { tags: [PRODUCTS_CACHE_TAG], revalidate: 300 },
+  },
 );
-
-export const getProductBySlug = cache(getCachedProductBySlug);
 
 export async function getProductsByIds(
   ids: string[],

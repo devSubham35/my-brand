@@ -8,6 +8,13 @@ const requiredRupees = (message: string) => z.preprocess(
   (value) => value === "" || value === null ? undefined : value,
   z.coerce.number({ error: message }).positive(message).multipleOf(0.01, "Use no more than 2 decimal places."),
 );
+export const shippingRupeesSchema = z.preprocess(
+  (value) => value === "" || value === null ? undefined : value,
+  z.coerce.number({ error: "Enter a shipping amount in rupees." })
+    .nonnegative("Shipping amounts cannot be negative.")
+    .max(21_474_836.47, "Shipping amount is too large.")
+    .multipleOf(0.01, "Use no more than 2 decimal places."),
+);
 const optionalRupees = z.preprocess(
   (value) => value === "" || value === null ? undefined : value,
   z.coerce.number().nonnegative().multipleOf(0.01, "Use no more than 2 decimal places.").optional(),
@@ -70,8 +77,10 @@ export const adminFormSchemas = {
     contactInformation: z.string().trim().max(1000),
     supportEmail: z.email("Enter a valid support email.").or(z.literal("")),
     supportPhone: z.string().trim().regex(/^(?:[6-9]\d{9})?$/, "Enter a valid 10-digit Indian mobile number."),
-    defaultShippingPaise: requiredInteger("Enter a valid shipping charge."),
-    freeShippingThresholdPaise: requiredInteger("Enter a valid free-shipping threshold."),
+    supportHours: z.string().trim().max(200),
+    supportInstructions: z.string().trim().max(1000),
+    defaultShippingRupees: shippingRupeesSchema,
+    freeShippingThresholdRupees: shippingRupeesSchema,
     lowStockThreshold: requiredInteger("Enter a valid low-stock threshold.").pipe(z.number().max(100000)),
     announcement: z.string().trim().max(500),
   }),

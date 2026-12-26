@@ -93,7 +93,7 @@ export function CartView() {
               <h2 className="font-black text-red-950">A saved product is no longer available.</h2>
               <p className="mt-1 text-sm text-red-900/65">Remove it from the bag before checkout.</p>
             </div>
-            <RemoveCartItemButton productName="Unavailable item" unavailable size="default" onRemove={() => removeItem(item.productId)} className="text-red-900 hover:bg-red-100" />
+            <RemoveCartItemButton productName="Unavailable item" size="default" onRemove={() => removeItem(item.productId)} className="text-red-900 hover:bg-red-100" />
           </article>
         ))}
       </div>

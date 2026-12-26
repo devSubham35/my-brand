@@ -11,9 +11,9 @@ export default async function AdminLoginPage() {
   if (await getAdminIdentity()) redirect("/admin/dashboard");
   const { data: session } = await auth.getSession();
   return (
-    <main className="diagonal-lime relative grid min-h-screen place-items-center overflow-hidden bg-accent p-5">
-      <section className="relative w-full max-w-md rounded-[2rem] border border-primary/10 bg-background p-7 shadow-[0_30px_90px_rgba(24,61,43,0.25)] sm:p-9">
-        <div className="flex items-center gap-3"><BrandMark compact className="size-11" /><div><p className="text-xs font-black uppercase tracking-[0.18em] text-primary/45">Private operations</p><h1 className="text-2xl font-black text-primary">Admin access</h1></div></div>
+    <main className="diagonal-lime relative grid min-h-screen place-items-center overflow-hidden bg-secondary p-5">
+      <section className="relative w-full max-w-md rounded-[2rem] border border-primary/10 bg-card p-7 shadow-xl sm:p-9">
+        <div className="flex items-center gap-3"><div className="rounded-lg bg-primary p-1"><BrandMark compact className="size-11" /></div><div><p className="text-xs font-black uppercase tracking-[0.18em] text-muted-foreground">Private operations</p><h1 className="text-2xl font-black text-primary">Admin access</h1></div></div>
         {session?.user && (
           <p className="mt-7 rounded-xl bg-amber-50 p-4 text-sm font-bold leading-6 text-amber-900">
             You are signed in as {session.user.email}. Admin sign-in will securely switch accounts.

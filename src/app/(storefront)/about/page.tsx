@@ -24,7 +24,7 @@ export default function AboutPage() {
         },
         {
           title: "Our visual identity",
-          content: <><p>Lime brings the energy. Forest green brings the confidence. Off-white keeps the product and information easy to read.</p><Image src={brandLogo} alt="BROS MAKHANA — SNACK LIKE A BRO." sizes="(max-width: 640px) 90vw, 576px" className="mt-6 h-auto w-full max-w-xl rounded-2xl bg-primary p-5" /></>,
+          content: <><p>Our logo sets the palette for the shop: toasted cream, warm orange, and dark cocoa.</p><Image src={brandLogo} alt="BROS MAKHANA — SNACK LIKE A BRO." sizes="(max-width: 640px) 90vw, 576px" className="mt-6 h-auto w-full max-w-xl rounded-2xl bg-primary p-5" /></>,
         },
         {
           title: "Launch promise",

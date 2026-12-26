@@ -38,7 +38,7 @@ export function ProductCard({ product, priority = false, className }: ProductCar
           <span className="text-muted-foreground">(No reviews yet)</span>
         </div>
 
-        <div className="mt-3.5">
+        <div className="mt-auto pt-3.5">
           <div className="flex min-h-8 flex-wrap items-center gap-2">
             <strong className="text-2xl font-black leading-none text-primary">{formatPrice(product.pricePaise)}</strong>
             {hasDiscount && <del className="text-sm font-semibold text-muted-foreground">{formatPrice(product.compareAtPricePaise!)}</del>}

@@ -3,7 +3,6 @@
 import { LoaderCircle, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { updateProfileName } from "@/app/(storefront)/account/profile/actions";
 import { Button } from "@/components/ui/button";
@@ -27,7 +26,6 @@ export function ProfileName({ name }: { name: string }) {
         return;
       }
       setEditing(false);
-      toast.success(result.message);
       void refetch();
       router.refresh();
     } catch {

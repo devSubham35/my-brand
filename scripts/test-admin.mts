@@ -80,10 +80,10 @@ async function cleanup() {
   if (originalSettings) {
     await pool.query(
       `UPDATE store_settings SET store_name=$1,contact_information=$2,support_email=$3,
-       support_phone=$4,default_shipping_paise=$5,free_shipping_threshold_paise=$6,
-       low_stock_threshold=$7,announcement=$8,updated_at=$9 WHERE id='default'`,
+       support_phone=$4,support_hours=$5,support_instructions=$6,default_shipping_paise=$7,
+       free_shipping_threshold_paise=$8,low_stock_threshold=$9,announcement=$10,updated_at=$11 WHERE id='default'`,
       [originalSettings.store_name,originalSettings.contact_information,originalSettings.support_email,
-       originalSettings.support_phone,originalSettings.default_shipping_paise,
+       originalSettings.support_phone,originalSettings.support_hours,originalSettings.support_instructions,originalSettings.default_shipping_paise,
        originalSettings.free_shipping_threshold_paise,originalSettings.low_stock_threshold,
        originalSettings.announcement,originalSettings.updated_at],
     );
@@ -162,10 +162,13 @@ async function run() {
   await assert.rejects(initiateRefund(admin,{...refundRequest,idempotencyKey:randomUUID(),amountPaise:paid.unitPrice},fakeRefund),(error:unknown)=>error instanceof AdminServiceError&&error.code==="refund_exceeds_balance");
   results.push("valid, duplicate and excessive refund handling: PASS");
 
-  const settings=settingsInputSchema.parse({storeName:"BROS MAKHANA Test",contactInformation:"Test contact",supportEmail:"support@example.com",supportPhone:"9876543210",defaultShippingPaise:5900,freeShippingThresholdPaise:59900,lowStockThreshold:8,announcement:"Test announcement"});
+  const settings=settingsInputSchema.parse({storeName:"BROS MAKHANA Test",contactInformation:"Test contact",supportEmail:"support@example.com",supportPhone:"9876543210",supportHours:"Monday to Friday, 10 am–6 pm IST",supportInstructions:"Include your order reference.",defaultShippingPaise:5900,freeShippingThresholdPaise:59900,lowStockThreshold:8,announcement:"Test announcement"});
   const orderBefore=await pool.query<{shipping_paise:number}>("SELECT shipping_paise FROM orders WHERE id=$1",[paid.orderId]);
   await updateStoreSettings(admin,settings);
-  assert.equal((await getStoreSettings())?.default_shipping_paise,5900);
+  const savedSettings=await getStoreSettings();
+  assert.equal(savedSettings?.default_shipping_paise,5900);
+  assert.equal(savedSettings?.support_hours,settings.supportHours);
+  assert.equal(savedSettings?.support_instructions,settings.supportInstructions);
   const orderAfter=await pool.query<{shipping_paise:number}>("SELECT shipping_paise FROM orders WHERE id=$1",[paid.orderId]);
   assert.equal(orderAfter.rows[0]?.shipping_paise,orderBefore.rows[0]?.shipping_paise);
   results.push("settings validation, persistence and immutable existing order: PASS");

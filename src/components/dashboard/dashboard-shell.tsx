@@ -10,7 +10,7 @@ export function DashboardShell({ email, children }: { email: string; children: R
   return (
     <div className="min-h-screen bg-background lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
       <a href="#admin-main" className="fixed left-4 top-4 z-[100] -translate-y-24 rounded-lg bg-accent px-4 py-2 font-bold text-primary shadow-lg transition-transform focus:translate-y-0">Skip to admin content</a>
-      {open && <button type="button" className="fixed inset-0 z-40 bg-[#071c13]/55 backdrop-blur-[2px] lg:hidden" onClick={() => setOpen(false)} aria-label="Close navigation overlay" />}
+      {open && <button type="button" className="fixed inset-0 z-40 bg-primary/55 backdrop-blur-[2px] lg:hidden" onClick={() => setOpen(false)} aria-label="Close navigation overlay" />}
       <AppSidebar email={email} open={open} onClose={() => setOpen(false)} />
       <div className="min-w-0">
         <header className="sticky top-0 z-30 flex h-16 items-center border-b border-primary/10 bg-card/92 px-4 shadow-sm backdrop-blur lg:hidden">

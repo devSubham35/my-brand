@@ -1,0 +1,2 @@
+ALTER TABLE "store_settings" ADD COLUMN "support_hours" text DEFAULT '' NOT NULL;--> statement-breakpoint
+ALTER TABLE "store_settings" ADD COLUMN "support_instructions" text DEFAULT 'For order support, include your order reference. Never send card details, passwords or one-time passwords.' NOT NULL;

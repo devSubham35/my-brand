@@ -3,17 +3,12 @@ import { ArrowDown, ArrowRight, Asterisk } from "lucide-react";
 import type { ProductCardData } from "@/data/products";
 import { FlavourShowcase } from "./flavour-showcase";
 
-const artwork = [
-  { slug: "pudina-punch", src: "/images/bros-pudina.webp", tone: "mint" },
-  { slug: "tandoori-twist", src: "/images/bros-tandoori.webp", tone: "chilli" },
-  { slug: "cheesy-chaat", src: "/images/bros-cheesy.webp", tone: "cheese" },
-];
-
 export function SnackHero({ products }: { products: ProductCardData[] }) {
-  const slides = artwork.flatMap((art) => {
-    const product = products.find(({ slug }) => slug === art.slug);
-    return product ? [{ ...art, name: product.name }] : [];
-  });
+  const slides = products.map((product) => ({
+    slug: product.slug,
+    name: product.name,
+    src: product.imageUrl,
+  }));
 
   return (
     <section id="top" aria-labelledby="snack-title">

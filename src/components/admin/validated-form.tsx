@@ -56,8 +56,12 @@ export function ValidatedForm({ validation, onValidSubmit, formRef, children, cl
       }
       return;
     }
-    bypassValidation.current = true;
-    form.requestSubmit();
+    // Browsers can ignore requestSubmit while the original submit is still dispatching.
+    window.setTimeout(() => {
+      if (!form.isConnected) return;
+      bypassValidation.current = true;
+      form.requestSubmit();
+    }, 0);
   };
 
   const handleReset = (event: FormEvent<HTMLFormElement>) => {

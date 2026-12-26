@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { requireAdmin } from "@/server/admin/auth";
 import { PRODUCTS_CACHE_TAG } from "@/data/cache-tags";
+import { shippingRupeesSchema } from "@/lib/admin-form-schemas";
 import { initiateRefund, refundInputSchema } from "@/server/admin/refund-service";
 import {
   AdminServiceError,
@@ -146,12 +147,14 @@ export async function updateSettingsAction(formData: FormData) {
     const input = settingsInputSchema.parse({
       storeName: value(formData, "storeName"), contactInformation: value(formData, "contactInformation"),
       supportEmail: value(formData, "supportEmail"), supportPhone: value(formData, "supportPhone"),
-      defaultShippingPaise: value(formData, "defaultShippingPaise"),
-      freeShippingThresholdPaise: value(formData, "freeShippingThresholdPaise"),
+      supportHours: value(formData, "supportHours"), supportInstructions: value(formData, "supportInstructions"),
+      defaultShippingPaise: Math.round(shippingRupeesSchema.parse(value(formData, "defaultShippingRupees")) * 100),
+      freeShippingThresholdPaise: Math.round(shippingRupeesSchema.parse(value(formData, "freeShippingThresholdRupees")) * 100),
       lowStockThreshold: value(formData, "lowStockThreshold"), announcement: value(formData, "announcement"),
     });
     await updateStoreSettings(admin, input);
     revalidatePath("/admin/settings");
+    revalidatePath("/contact");
   } catch (error: unknown) {
     redirect(withMessage("/admin/settings", "error", errorMessage(error)));
   }

@@ -46,7 +46,7 @@ function ProductImagePreview({ imageId, name }: Pick<AdminProductRow, "imageId" 
           aria-label={`Preview image of ${name}`}
           className="grid size-11 cursor-zoom-in place-items-center rounded-md border border-primary/10 bg-muted/30 p-0.5 hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          <Image src={src} alt="" width={40} height={40} className="size-10 object-contain" unoptimized onError={() => setUnavailable(true)} />
+          <Image src={`${src}?variant=table`} alt="" width={40} height={40} className="size-10 object-contain" unoptimized onError={() => setUnavailable(true)} />
         </button>
       </DialogTrigger>
       <DialogContent aria-describedby={undefined}>

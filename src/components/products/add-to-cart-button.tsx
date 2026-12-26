@@ -1,7 +1,7 @@
 "use client";
 
-import { Check, Plus, ShoppingCart } from "lucide-react";
-import { useState } from "react";
+import { Plus, ShoppingCart } from "lucide-react";
+import { useCartDrawerStore } from "@/stores/cart-drawer-store";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { useCartStore } from "@/stores/cart-store";
 type AddToCartButtonProps = {
   product: CartProduct;
   quantity?: number;
+  onAdded?: () => void;
   disabled?: boolean;
   className?: string;
   size?: "sm" | "default" | "lg";
@@ -19,22 +20,20 @@ type AddToCartButtonProps = {
   icon?: "plus" | "cart";
 };
 
-export function AddToCartButton({ product, quantity = 1, disabled = false, className, size = "default", label = "Add to bag", icon = "plus" }: AddToCartButtonProps) {
+export function AddToCartButton({ product, quantity = 1, onAdded, disabled = false, className, size = "default", label = "Add to bag", icon = "plus" }: AddToCartButtonProps) {
   const addItem = useCartStore((state) => state.addItem);
-  const [added, setAdded] = useState(false);
+  const setCartOpen = useCartDrawerStore((state) => state.setOpen);
 
   const handleAdd = () => {
     addItem(product, quantity);
-    toast.success(`${product.name} added to your bag.`, {
-      description: `${quantity} ${quantity === 1 ? "item" : "items"} added.`,
-    });
-    setAdded(true);
-    window.setTimeout(() => setAdded(false), 1400);
+    onAdded?.();
+    toast.dismiss();
+    setCartOpen(true);
   };
 
   return (
     <Button type="button" size={size} disabled={disabled} onClick={handleAdd} className={cn(className)} aria-label={`Add ${quantity} ${product.name} to cart`}>
-      {added ? <>Added <Check className="size-4" /></> : <>{icon === "cart" ? <ShoppingCart className="size-5" /> : <Plus className="size-4" />}{label}</>}
+      {icon === "cart" ? <ShoppingCart className="size-5" /> : <Plus className="size-4" />}{label}
     </Button>
   );
 }

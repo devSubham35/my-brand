@@ -7,11 +7,11 @@ const footerLinkClass = "w-fit text-background/65 transition-colors hover:text-a
 
 export function SiteFooter() {
   return (
-    <footer className="relative overflow-hidden bg-[#20251D] px-4 py-12 text-background sm:px-8 sm:py-14 lg:px-12">
+    <footer className="relative overflow-hidden bg-black px-4 py-12 text-primary-foreground sm:px-8 sm:py-14 lg:px-12">
       <div aria-hidden="true" className="absolute -bottom-48 -left-32 size-96 rounded-full border-[4rem] border-accent/[0.035]" />
       <div data-footer-links className="relative mx-auto grid max-w-7xl gap-10 border-b border-background/10 pb-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_0.6fr_0.6fr_0.8fr]">
         <div>
-          <BrandMark className="h-11" />
+          <BrandMark className="h-20 lg:h-24" sizes="(min-width: 1024px) 160px, 134px" />
           <p className="mt-5 max-w-sm text-sm font-medium leading-7 text-background/55">Bold makhana for snack breaks with more personality. SNACK LIKE A BRO.</p>
         </div>
         <nav className="grid content-start gap-3 text-sm font-semibold" aria-label="Footer shop links">

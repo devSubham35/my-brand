@@ -1,11 +1,23 @@
-import { ArrowUpRight, Leaf, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowUpRight, Flame, Leaf, Sprout } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
 const benefits = [
-  { icon: Leaf, title: "Makhana first", copy: "Puffed fox nuts give every handful its airy crunch." },
-  { icon: Sparkles, title: "Bold Indian flavours", copy: "From cool pudina to smoky tandoori and tangy cheesy chaat." },
-  { icon: ShieldCheck, title: "Verified details", copy: "We check the ingredients and nutrition information before we publish it." },
+  {
+    icon: Flame,
+    title: "Crunch without the deep fryer",
+    copy: "We roast our makhana for a crisp bite. Roasting can use less oil than deep-frying.",
+  },
+  {
+    icon: Sprout,
+    title: "Plant protein",
+    copy: "Those airy puffs are popped water lily seeds. They naturally contain protein, which helps maintain muscle.",
+  },
+  {
+    icon: Leaf,
+    title: "A little fibre in every handful",
+    copy: "Makhana adds dietary fibre to your day. Fibre helps keep digestion moving.",
+  },
 ];
 
 export function BrandSections() {
@@ -15,7 +27,7 @@ export function BrandSections() {
         <div className="snack-width snack-section">
           <div className="snack-benefits-copy">
             <p className="snack-eyebrow">Why makhana?</p>
-            <h2 className="snack-title">Light bites.<br /><em>Big energy.</em></h2>
+            <h2 className="snack-title">Light bites.<br /><em>Big crunch.</em></h2>
             <div className="snack-list">
               {benefits.map(({ icon: Icon, title, copy }) => (
                 <article key={title}>
