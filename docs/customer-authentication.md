@@ -21,8 +21,9 @@ so bypassing the page cannot create an order.
 - `/account/orders/[reference]` — server-authorized order detail
 - `/account/profile` — current Managed Auth profile information
 
-The admin allow-list remains the `admins` database table. A customer signup only
-creates a Managed Auth user and cannot create an admin row.
+Email signup and the Google sign-in callback create a customer row keyed by the
+Managed Auth user UUID. Migration `0018_customer_on_signup` backfills existing
+registrations. The separate `admins` table controls admin access.
 
 ## Admin invitations
 

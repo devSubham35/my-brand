@@ -24,7 +24,6 @@ export async function updateProfileName(input: string) {
     return { ok: false, message: "Couldn’t reach the account service. Please try again." } as const;
   }
 
-  // Checkout creates the customer row on the first purchase and syncs it on later purchases.
   let message = "Name updated.";
   try {
     await pool.query(

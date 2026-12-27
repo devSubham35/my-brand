@@ -143,7 +143,12 @@ async function cleanup() {
     await pool.query("DELETE FROM order_items WHERE order_id = ANY($1::uuid[])", [orderIds]);
     await pool.query("DELETE FROM orders WHERE id = ANY($1::uuid[])", [orderIds]);
   }
-  await pool.query("DELETE FROM customers WHERE auth_user_id = $1::uuid", [authUserId || null]);
+  await pool.query(
+    `DELETE FROM customers WHERE auth_user_id IN (
+       SELECT id FROM neon_auth."user" WHERE email = ANY($1::text[])
+     )`,
+    [[authEmail, otherAuthEmail]],
+  );
   await pool.query("DELETE FROM products WHERE slug LIKE $1", [`${testPrefix}%`]);
   const testRateLimitKeys = Array.from({ length: 64 }, (_, index) =>
     createHmac("sha256", rateLimitSecret)

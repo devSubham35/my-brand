@@ -15,6 +15,7 @@ import {
 } from "@/lib/auth/customer-contract";
 import { auth } from "@/lib/auth/server";
 import { getSiteUrl } from "@/lib/site-url";
+import { ensureRegisteredCustomer } from "@/server/customer/provision";
 import { enforceCustomerAuthRateLimit } from "@/server/customer/rate-limit";
 
 function invalid(error: z.ZodError): AuthActionResult {
@@ -32,7 +33,8 @@ export async function loginCustomer(input: LoginInput): Promise<AuthActionResult
     return { ok: false, message: "Too many sign-in attempts. Wait 15 minutes and try again." };
   }
   try {
-    const { error } = await auth.signIn.email(parsed.data);
+    const { data, error } = await auth.signIn.email(parsed.data);
+    if (data?.user) await ensureRegisteredCustomer(data.user.id);
     return error
       ? { ok: false, title: "Oops, wrong combo!", message: "Check your email and password." }
       : { ok: true };
@@ -48,11 +50,18 @@ export async function signupCustomer(input: SignupInput): Promise<AuthActionResu
     return { ok: false, message: "Too many account requests. Wait 15 minutes and try again." };
   }
   try {
-    const { error } = await auth.signUp.email({
+    const { data, error } = await auth.signUp.email({
       name: parsed.data.name,
       email: parsed.data.email,
       password: parsed.data.password,
     });
+    if (data?.user) {
+      try {
+        await ensureRegisteredCustomer(data.user.id);
+      } catch {
+        return { ok: false, message: "Your account was created. Sign in to finish setting it up." };
+      }
+    }
     return error
       ? { ok: false, message: "An account with this email may already exist. Try signing in or resetting your password." }
       : { ok: true };

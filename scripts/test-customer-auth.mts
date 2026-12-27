@@ -128,7 +128,30 @@ async function run() {
   assert.equal(signup.status, 200, `Signup failed: ${await signup.text()}`);
   const signupCookie = cookiesFrom(signup);
   assert.ok(signupCookie);
+  const registration = await pool.query(
+    `SELECT c.name, c.email FROM public.customers c
+     JOIN neon_auth."user" u ON u.id = c.auth_user_id WHERE u.email = $1`,
+    [email],
+  );
+  assert.deepEqual(registration.rows, [{ name: "Customer Auth Test", email }]);
   results.push("valid Managed Auth signup: PASS");
+
+  // Exercise the post-OAuth callback with an authenticated account missing its customer row.
+  await pool.query(`DELETE FROM customers WHERE auth_user_id IN (
+    SELECT id FROM neon_auth."user" WHERE email = $1)`, [email]);
+  const callbackUrl = `${baseUrl}/auth/google/complete?next=/checkout&signup=1`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const callback = await fetch(callbackUrl, { headers: { cookie: signupCookie }, redirect: "manual" });
+    assert.equal(callback.status, 307);
+    const location = new URL(callback.headers.get("location")!, baseUrl);
+    assert.equal(location.pathname, "/checkout");
+    assert.equal(location.searchParams.get("welcome"), "signup");
+  }
+  const provisioned = await pool.query(
+    `SELECT c.id FROM customers c JOIN neon_auth."user" u ON c.auth_user_id = u.id WHERE u.email = $1`, [email],
+  );
+  assert.equal(provisioned.rowCount, 1);
+  results.push("Google completion callback provisions one customer across retries: PASS");
 
   const duplicate = await authRequest("sign-up/email", { name: "Duplicate", email, password });
   assert.notEqual(duplicate.status, 200);

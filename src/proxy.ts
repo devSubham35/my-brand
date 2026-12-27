@@ -13,5 +13,5 @@ export default function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/checkout", "/account/:path*", "/orders/:path*"],
+  matcher: ["/checkout", "/account/:path*", "/orders/:path*", "/auth/google/complete"],
 };
