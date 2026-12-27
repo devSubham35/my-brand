@@ -205,20 +205,61 @@
 }
 
 .empty-bag {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5%;
-  background: var(--brand-orange);
-  padding: clamp(1.5rem, 4vw, 4rem);
-  border-radius: 2rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34%;
+  overflow: hidden;
+  border: 1px solid #e9d8c6;
+  border-radius: 1.25rem;
+  color: #302018;
+  background: #fff7e9;
 }
-.empty-bag img { width: min(42%, 22rem); rotate: -14deg; }
-.empty-bag div { max-width: 29rem; }
+.empty-bag-copy {
+  align-self: center;
+  padding: 1.5rem clamp(1rem, 3vw, 2.5rem);
+}
 .empty-bag h2 {
-  font-size: clamp(2.6rem, 5vw, 5rem);
+  font: 400 clamp(1.8rem, 3vw, 2.75rem)/1.08 "Anton", sans-serif;
+  text-transform: uppercase;
 }
-.empty-bag .snack-cta:hover { background: var(--brand-paper); }
+.empty-bag-copy p { margin-top: .45rem; font-size: .9rem; }
+.empty-bag-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: .7rem;
+  margin-top: 1rem;
+  padding: .5rem 1rem;
+  border-radius: 100vw;
+  background: #302018;
+  color: white;
+  font-size: .875rem;
+  font-weight: 750;
+}
+.empty-bag-link:hover { background: #5a3528; }
+.empty-bag-art {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 12rem;
+  background: radial-gradient(#ba78bb 1px, transparent 1px) 0 0 / 8px 8px, #efd6f2;
+  clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%);
+}
+.empty-bag-art::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: min(74%, 9.5rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffad54;
+}
+.empty-bag-art img {
+  width: min(60%, 6.75rem);
+  height: auto;
+  rotate: 9deg;
+  filter: drop-shadow(3px 5px 0 #38213830);
+}
 .purchase-page {
   max-width: 80rem;
   overflow-wrap: anywhere;
@@ -237,10 +278,13 @@
 .account-page svg.text-accent { color: var(--brand-rust); }
 
 @media (max-width: 760px) {
-  .empty-bag { flex-direction: column; text-align: center; padding-bottom: 2rem; }
-  .empty-bag .snack-cta { margin-inline: auto; }
-  .empty-bag img { width: min(75%, 15rem); margin-bottom: 1.5rem; }
   .purchase-page h1 { font-size: min(10.75vw, 4.25rem); }
+}
+
+@media (max-width: 500px) {
+  .empty-bag-copy { padding: 1.1rem .85rem; }
+  .empty-bag-art { min-height: 9rem; }
+  .empty-bag-art img { width: min(64%, 4.5rem); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -835,7 +879,7 @@
   gap: .45rem;
 }
 .account-heading a, .account-welcome a, .order-open { font-size: .875rem; font-weight: 800; min-height: 2.75rem; }
-.account-welcome a, .pick-footer button, .order-open { border-radius: .75rem; }
+.account-welcome a, .pick-footer button { border-radius: .75rem; }
 .account-welcome a { background: var(--brand-ink); color: white; width: fit-content; padding: .6rem 1rem; }
 .account-welcome a:hover { background: var(--brand-rust); }
 .account-heading a:hover { text-decoration: underline; }
@@ -977,21 +1021,47 @@
 .account-orders thead th, .order-open, .order-amount { white-space: nowrap; }
 .account-orders tr > :first-child { text-align: center; }
 .account-orders tr > :nth-child(5) { text-align: center; }
-.account-orders tr > :last-child { width: 1%; text-align: center; }
+.account-orders tr > :last-child { width: 1%; text-align: left; }
+@container (width > 53rem) {
+  .order-actions > :is(.order-open, .order-rate) { width: 8.25rem; }
+}
 .account-orders time { white-space: nowrap; }
 .account-orders abbr { white-space: nowrap; text-decoration: none; }
 .account-orders tbody tr { position: relative; background: white; }
 .order-open:focus:not(:focus-visible) { outline: none; }
-.order-open:focus-visible { outline: 3px solid var(--brand-rust); outline-offset: 3px; }
-.order-open {
-  width: max-content;
+.order-actions > :focus-visible { outline: 2px solid var(--brand-rust); outline-offset: 3px; }
+.order-actions { white-space: nowrap; }
+.order-open, .order-rate {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: .45rem;
+  border-radius: .5rem;
   justify-content: center;
-  padding-inline: 1rem .75rem;
+  padding-inline: .5rem;
+  min-height: 2.25rem;
+  font-size: .8125rem;
+  font-weight: 700;
+  transition: background-color .15s, border-color .15s;
+}
+.order-rate {
+  position: relative;
+  z-index: 1;
+  margin-left: .5rem;
+  border: 1px solid #ffbc73;
+  background: #ffebce;
+  color: var(--brand-ink);
+}
+.order-rate .lucide-star { fill: #ff962f; }
+.order-rate:hover { background: #ffdaaa; }
+.order-rate[data-reviewed="true"] { background: white; border-color: #d8d0ca; }
+.order-rate[data-reviewed="true"]:hover { background: #f7f3ef; border-color: #a8998e; }
+.order-open {
+  border: 1px solid transparent;
   background: var(--brand-ink);
   color: white;
-  min-height: 2.5rem;
 }
-.account-orders tbody tr:hover .order-open { background: #533022; }
+.order-open:hover { background: #533022; }
 .order-open::after { position: absolute; inset: 0; content: ""; }
 .order-reference { font: 600 .875rem monospace; }
 .order-reference button { border-radius: .45rem; }
@@ -1003,7 +1073,7 @@
   .account-identity { border: none; padding: 1rem 0; }
   .account-logout { grid-area: 1 / 2; border: none; }
   .account-logout button { padding: .5rem; font-size: .8rem; gap: .4rem; }
-  .account-sidebar nav { grid-column: 1 / -1; grid-template-columns: repeat(4,1fr); padding: 0 0 .6rem; }
+  .account-sidebar nav { grid-column: 1 / -1; grid-template-columns: repeat(5,minmax(0,1fr)); padding: 0 0 .6rem; }
   .account-sidebar .account-store-links { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .account-sidebar nav a { justify-content: center; padding: .65rem .1rem; }
   .account-sidebar nav a[aria-current] { box-shadow: none; }
@@ -1017,16 +1087,14 @@
   .account-heading h2 { font-size: 1.05rem; }
   .account-heading a { font-size: .78rem; }
 }
-@container (max-width: 47rem) {
+@container (max-width: 53rem) {
   .account-orders tr > :last-child { width: auto; }
   .account-orders tr > :nth-child(5) { text-align: left; }
-  .order-open { padding: 0; background: transparent; color: var(--brand-ink); }
-  .account-orders tbody tr:hover .order-open { background: transparent; }
-  .account-orders thead, .order-open span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .account-orders thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   .account-orders :is(table,tbody) { display: block; }
   .account-orders tbody tr {
     display: grid;
-    grid-template-columns: auto minmax(0,1fr) auto auto;
+    grid-template-columns: auto minmax(0,1fr) auto;
     align-items: center;
     gap: .4rem .55rem;
     padding: .9rem .65rem;
@@ -1038,9 +1106,11 @@
   .order-number::before { content: "#"; }
   .order-reference { grid-area: 2 / 2 / 3 / 4; font-size: .75rem; }
   .account-orders td:has(time) { grid-area: 3 / 1 / 4 / 4; font-size: .8rem; }
-  .account-orders td:last-child { grid-area: 1 / 4 / 4 / 5; }
+  .account-orders td:last-child { grid-area: 4 / 1 / 5 / -1; display: flex; margin-top: .4rem; }
+  .order-actions > :is(a,button) { flex: 1; padding-inline: .35rem; min-height: 2.75rem; }
 }
 @container (max-width: 22rem) {
+  .order-actions > :is(a,button) { gap: .25rem; font-size: .75rem; padding-inline: .15rem; }
   .order-reference { position: relative; }
   .order-reference button { position: absolute; top: calc(100% + .4rem); right: 0; }
   .account-orders td:has(time) { line-height: 1.75rem; }

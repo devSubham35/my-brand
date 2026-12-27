@@ -1,4 +1,4 @@
-import { CircleCheck, CircleX, Clock3, Package, RotateCcw, Truck } from "lucide-react";
+import { CircleCheck, CircleX, Clock3, Package, PackageCheck, RefreshCw, TimerOff, Truck, Undo2 } from "lucide-react";
 
 const labels: Record<string, string> = {
   pending_payment: "Payment pending",
@@ -15,27 +15,26 @@ const labels: Record<string, string> = {
   refunded: "Refunded",
 };
 
-const success = "border-emerald-200 bg-emerald-50 text-emerald-800";
-const stopped = "border-rose-200 bg-rose-50 text-rose-800";
-const progress = "border-blue-200 bg-blue-50 text-blue-800";
+const success = "border-emerald-200 bg-emerald-100 text-emerald-900";
+const stopped = "border-rose-200 bg-rose-100 text-rose-900";
 const badges: Record<string, [typeof CircleCheck, string]> = {
   paid: [CircleCheck, success],
-  delivered: [CircleCheck, success],
-  confirmed: [CircleCheck, progress],
-  processing: [Clock3, progress],
-  packed: [Package, progress],
-  shipped: [Truck, "border-indigo-200 bg-indigo-50 text-indigo-800"],
+  delivered: [PackageCheck, success],
+  confirmed: [CircleCheck, "border-blue-200 bg-blue-100 text-blue-900"],
+  processing: [RefreshCw, "border-orange-200 bg-orange-100 text-orange-900"],
+  packed: [Package, "border-violet-200 bg-violet-100 text-violet-900"],
+  shipped: [Truck, "border-cyan-200 bg-cyan-100 text-cyan-900"],
   failed: [CircleX, stopped],
   cancelled: [CircleX, stopped],
-  expired: [Clock3, "border-stone-200 bg-stone-100 text-stone-700"],
-  refunded: [RotateCcw, "border-violet-200 bg-violet-50 text-violet-800"],
+  expired: [TimerOff, "border-stone-200 bg-stone-100 text-stone-700"],
+  refunded: [Undo2, "border-indigo-200 bg-indigo-100 text-indigo-900"],
 };
 
 export function OrderStatus({ value }: { value: string }) {
-  const [Icon, tone] = badges[value] ?? [Clock3, "border-amber-200 bg-amber-50 text-amber-900"];
+  const [Icon, tone] = badges[value] ?? [Clock3, "border-amber-200 bg-amber-100 text-amber-900"];
   return (
-    <span data-order-status={value} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold normal-case tracking-normal ${tone}`}>
-      <Icon aria-hidden="true" size={14} className="shrink-0" />
+    <span data-order-status={value} className={`inline-flex min-h-7 items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-bold normal-case tracking-normal ${tone}`}>
+      <Icon aria-hidden="true" size={15} strokeWidth={2.25} className="shrink-0" />
       {labels[value] ?? value.replaceAll("_", " ")}
     </span>
   );

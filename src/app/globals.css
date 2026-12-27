@@ -100,6 +100,50 @@ img[data-product-loading] {
     linear-gradient(180deg, rgb(255 255 255 / 0.35), transparent 18rem);
 }
 
+.admin-progress {
+  display: none;
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 3px;
+  pointer-events: none;
+  background: #f97316;
+  transform-origin: left;
+}
+
+#admin-main:has(form[aria-busy="true"], nav[aria-busy="true"], table[aria-busy="true"], [data-link-loading]) .admin-progress {
+  display: block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .admin-progress {
+    transform: scaleX(1);
+    opacity: 0;
+    transition: transform 160ms ease-out, opacity 160ms 180ms, display 340ms allow-discrete;
+  }
+
+  /* Reserve the final stretch for the server response. */
+  #admin-main:has(form[aria-busy="true"], nav[aria-busy="true"], table[aria-busy="true"], [data-link-loading]) .admin-progress {
+    opacity: 1;
+    transform: scaleX(.94);
+    transition: transform 8s cubic-bezier(.05, .72, .15, 1);
+
+    @starting-style {
+      transform: scaleX(0);
+    }
+  }
+}
+
+.admin-review-list {
+  scrollbar-width: thin;
+  scrollbar-color: #ad8061 transparent;
+  /* Local gradients cover the edge shadows when the list reaches either end. */
+  background:
+    linear-gradient(white 35%, transparent) top / 100% 2rem no-repeat local,
+    linear-gradient(transparent, white 65%) bottom / 100% 2rem no-repeat local,
+    linear-gradient(#26191414, transparent) top / 100% .75rem no-repeat scroll,
+    linear-gradient(transparent, #26191414) bottom / 100% .75rem no-repeat scroll;
+}
+
 .admin-table-panel {
   height: clamp(18rem, 65dvh, 48rem);
   min-height: 18rem;

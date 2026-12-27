@@ -21,7 +21,7 @@ export function ProductGallery({ images, displayUrl, productName }: { displayUrl
           preload={selected.url === (displayUrl ?? images[0].url)}
           fetchPriority="high"
           sizes="(max-width: 1024px) 100vw, 544px"
-          className="object-contain p-4"
+          className="object-contain"
         />
       </div>
       {images.length > 1 && (

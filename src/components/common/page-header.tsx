@@ -9,6 +9,7 @@ export function PageHeader({ title, action, beforeTitle }: { title: string; acti
         <h1 className="font-display text-3xl uppercase tracking-[-0.04em] text-primary sm:text-4xl">{title}</h1>
       </div>
       {action && <div className="w-full shrink-0 sm:w-auto">{action}</div>}
+      <div className="admin-progress" role="progressbar" aria-label="Loading results" />
     </header>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { gsap } from "gsap";
-import { ArrowRight, Headphones, Heart, LayoutGrid, Package, UserRound, X } from "lucide-react";
+import { ArrowRight, Headphones, Heart, LayoutGrid, Package, Star, UserRound, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -9,6 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { safeCustomerRedirect } from "@/lib/auth/safe-redirect";
 import { BrandMark } from "@/components/brand/brand-mark";
+import { NotificationDot, useAccountNotifications } from "@/components/account/account-notifications";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ForgotPasswordForm, LoginForm, SignupForm } from "./customer-auth-forms";
@@ -39,6 +40,7 @@ export function AccountDrawer({ view, setView, user, refreshSession, openWishlis
   const auth = query.get("auth");
   const linkedView = auth === "login" || auth === "signup" ? auth : null;
   const activeView = view ?? linkedView;
+  const dots = useAccountNotifications(Boolean(user && activeView));
   const next = linkedView && query.has("next") ? safeCustomerRedirect(query.get("next")) : undefined;
   const oauthError = linkedView ? query.get("error") ?? query.get("oauthError") ?? undefined : undefined;
 
@@ -101,11 +103,12 @@ export function AccountDrawer({ view, setView, user, refreshSession, openWishlis
             <DialogTitle>Hey, {name.split(/\s+/)[0]}!</DialogTitle>
             <DialogDescription className="sr-only">Your account shortcuts</DialogDescription>
             <DialogClose asChild><Link href="/account"><LayoutGrid /> Overview <ArrowRight /></Link></DialogClose>
-            <DialogClose asChild><Link href="/account/orders"><Package /> My orders <ArrowRight /></Link></DialogClose>
+            <DialogClose asChild><Link className="relative" href="/account/orders"><Package /> My orders {dots.orders && <NotificationDot />}<ArrowRight /></Link></DialogClose>
+            <DialogClose asChild><Link className="relative" href="/account/reviews"><Star /> Reviews {dots.reviews && <NotificationDot />}<ArrowRight /></Link></DialogClose>
             <DialogClose asChild><button onClick={openWishlist}><Heart /> Wishlist <ArrowRight /></button></DialogClose>
             <DialogClose asChild><Link href="/account/profile"><UserRound /> My profile <ArrowRight /></Link></DialogClose>
             <DialogClose asChild><Link href="/contact"><Headphones /> Help <ArrowRight /></Link></DialogClose>
-            <div className="mt-6 rounded-full bg-primary"><CustomerLogoutButton onLogout={finish} /></div>
+            <div className="mt-6 rounded-full bg-primary"><CustomerLogoutButton onLogout={close} /></div>
           </div>
         ) : (
           <AuthScreens initialView={activeView ?? "login"} next={next} oauthError={oauthError} onAuthenticated={finish} />

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { OrderDrawer } from "@/components/account/order-drawer";
+import { OrderReviewButton } from "@/components/account/review-editor";
 import { OrderTracking } from "@/components/account/order-tracking";
 import { formatPrice } from "@/lib/format";
 import { getCustomerOrder } from "@/server/customer/account-service";
@@ -25,8 +26,8 @@ export async function OrderDetails({
         <div className="mt-4 divide-y divide-primary/10">
           {order.items.map((item) => (
             <div
-              key={`${item.productName}-${item.unitPricePaise}`}
-              className="flex justify-between gap-4 py-4 first:pt-0"
+              key={item.id}
+              className="grid grid-cols-[1fr_auto] gap-x-4 py-4 first:pt-0"
             >
               <div>
                 <p className="font-black text-primary">{item.productName}</p>
@@ -67,6 +68,10 @@ export async function OrderDetails({
           <p>{order.shippingAddress.country}</p>
         </div>
       </section>
+      {order.reviewItems.length > 0 && (
+        <OrderReviewButton items={order.reviewItems} reference={order.reference}
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-3 text-sm font-bold text-white hover:bg-primary/90 disabled:opacity-60" />
+      )}
     </OrderDrawer>
   );
 }

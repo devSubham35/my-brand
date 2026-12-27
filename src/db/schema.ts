@@ -2,6 +2,7 @@ import { relations, sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  customType,
   index,
   integer,
   jsonb,
@@ -135,6 +136,8 @@ export const products = pgTable(
     pricePaise: integer("price_paise").notNull(),
     compareAtPricePaise: integer("compare_at_price_paise"),
     packSizeGrams: integer("pack_size_grams").default(70).notNull(),
+    sampleIngredients: boolean("sample_ingredients").notNull().default(false),
+    benefits: text("benefits").notNull().default(""),
     ingredients: text("ingredients").array().default([]).notNull(),
     nutrition: jsonb("nutrition").$type<NutritionFacts>(),
     stockQuantity: integer("stock_quantity").default(0).notNull(),
@@ -186,6 +189,9 @@ export const orders = pgTable(
       onDelete: "restrict",
     }),
     reference: text("reference").notNull(),
+    reviewPromptedAt: timestamp("review_prompted_at", { withTimezone: true }),
+    customerSeenAt: timestamp("customer_seen_at", { withTimezone: true }),
+    reviewInviteSeenAt: timestamp("review_invite_seen_at", { withTimezone: true }),
     idempotencyKeyHash: text("idempotency_key_hash").notNull(),
     confirmationTokenHash: text("confirmation_token_hash").notNull(),
     customerName: text("customer_name").notNull(),
@@ -249,6 +255,28 @@ export const orderItems = pgTable(
     ),
   ],
 );
+
+export const reviewStatus = pgEnum("review_status", ["pending", "published", "rejected"]);
+
+export const reviews = pgTable("reviews", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  customerId: uuid("customer_id").notNull().references(() => customers.id),
+  productId: uuid("product_id").notNull().references(() => products.id),
+  orderItemId: uuid("order_item_id").notNull().references(() => orderItems.id),
+  rating: integer("rating").notNull(),
+  comment: text("comment").notNull().default(""),
+  photos: customType<{ data: Buffer[] }>({ dataType: () => "bytea[]" })("photos").notNull().default(sql`ARRAY[]::bytea[]`),
+  status: reviewStatus("status").default("pending").notNull(),
+  rejectionReason: text("rejection_reason"),
+  revision: integer("revision").default(1).notNull(),
+  ...timestamps,
+}, (table) => [
+  uniqueIndex("reviews_customer_product_idx").on(table.customerId, table.productId),
+  index("reviews_product_status_idx").on(table.productId, table.status),
+  check("reviews_rating_check", sql`${table.rating} BETWEEN 1 AND 5`),
+  check("reviews_comment_length", sql`char_length(${table.comment}) <= 600`),
+  check("reviews_photo_limit", sql`cardinality(${table.photos}) <= 3`),
+]);
 
 export const payments = pgTable(
   "payments",

@@ -3,6 +3,7 @@
 import { ArrowUpRight, Eye } from "lucide-react";
 import Link from "next/link";
 
+import { OrderStatus } from "@/components/account/order-status";
 import { CopyableText } from "@/components/common/copyable-text";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
@@ -133,7 +134,10 @@ function CustomerDrawer({ customer }: { customer: Customer }) {
               <Link key={order.id} href={{ pathname: "/admin/orders", query: { order: order.id } }} prefetch={false} className="flex items-center justify-between gap-3 border-b py-3 hover:text-orange-800">
                 <span className="min-w-0 wrap-anywhere">
                   <strong>{order.reference}</strong>
-                  <span className="block text-xs text-muted-foreground">{date.format(new Date(order.placed))} &middot; {order.status.replaceAll("_", " ")}</span>
+                  <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                    <time dateTime={order.placed}>{date.format(new Date(order.placed))}</time>
+                    <OrderStatus value={order.status} />
+                  </span>
                 </span>
                 <span className="flex items-center gap-2 font-semibold">{formatPrice(order.total)}<ArrowUpRight className="size-4" /></span>
               </Link>

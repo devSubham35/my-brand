@@ -1,6 +1,6 @@
 "use client";
 
-import { Boxes, ClipboardList, ContactRound, CreditCard, Gauge, PackageSearch, RotateCcw, Settings, ShoppingBag, Users, X } from "lucide-react";
+import { Boxes, ClipboardList, ContactRound, CreditCard, Gauge, PackageSearch, RotateCcw, Settings, ShoppingBag, Star, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 const sections = [
   { label: "Workspace", items: [["Dashboard", "/admin/dashboard", Gauge]] },
-  { label: "Commerce", items: [["Products", "/admin/products", PackageSearch], ["Orders", "/admin/orders", ShoppingBag], ["Customers", "/admin/customers", ContactRound]] },
+  { label: "Commerce", items: [["Products", "/admin/products", PackageSearch], ["Orders", "/admin/orders", ShoppingBag], ["Customers", "/admin/customers", ContactRound], ["Reviews", "/admin/reviews", Star]] },
   { label: "Operations", items: [["Inventory", "/admin/inventory", Boxes], ["Payments", "/admin/payments", CreditCard], ["Refunds", "/admin/refunds", RotateCcw]] },
   { label: "System", items: [["Admin access", "/admin/access", Users], ["Settings", "/admin/settings", Settings], ["Audit logs", "/admin/audit-logs", ClipboardList]] },
 ] as const;

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { orderListHref } from "@/lib/admin-list";
 
-export function OrderDrawer({ reference, children }: { reference?: string; children: React.ReactNode }) {
+export function OrderDrawer({ reference, email, children }: { reference?: string; email?: string; children: React.ReactNode }) {
   const router = useRouter();
   const params = useSearchParams();
 
@@ -35,6 +35,12 @@ export function OrderDrawer({ reference, children }: { reference?: string; child
             {reference && (
               <div className="text-xs text-muted-foreground">
                 <CopyableText value={reference} label="Copy order reference" />
+              </div>
+            )}
+            {email && (
+              <div className="flex items-center gap-2 text-sm">
+                <span className="font-medium">Email</span>
+                <CopyableText value={email} label="Copy customer email" />
               </div>
             )}
           </div>

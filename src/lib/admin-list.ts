@@ -51,9 +51,18 @@ export function filterValue(field: FilterField, value: unknown) {
   return field.options.find(([id]) => id === value)?.[0] ?? field.options[0][0];
 }
 
+export function orderDateRange(from: unknown, to: unknown) {
+  function valid(value: unknown): value is string {
+    if (typeof value !== "string" || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value);
+  }
+  return valid(from) && valid(to) && from <= to ? { from, to } : undefined;
+}
+
 export function orderListHref(params: URLSearchParams, orderId?: string) {
   const next = new URLSearchParams();
-  for (const key of ["q", "status", "payment", "sort", "column", "page", "pageSize"]) {
+  for (const key of ["q", "status", "payment", "sort", "column", "page", "pageSize", "from", "to"]) {
     const value = params.get(key);
     if (value) next.set(key, value);
   }

@@ -1,4 +1,4 @@
-import { ArrowRight, Package, Sparkles, Zap } from "lucide-react";
+import { ArrowRight, Package, Popcorn, Zap } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -52,7 +52,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       {picks.length > 0 && (
         <section>
           <div className="account-heading">
-            <h2><Sparkles /> Your next crunch</h2>
+            <h2><Popcorn aria-hidden="true" /> Your next crunch</h2>
             <Link href="/products">View all <ArrowRight size={16} /></Link>
           </div>
           <div className="account-picks">
@@ -62,10 +62,17 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
                   <div className="pick-photo">
                     <ProductImage src={product.imageUrl} alt="" fill sizes="(max-width: 640px) 100px, 300px" className="object-contain p-3" />
                   </div>
-                  <h3>{product.name}</h3>
+                  <h3>{product.name} <span className="whitespace-nowrap text-xs font-medium tracking-normal text-muted-foreground">({product.packSizeGrams} g)</span></h3>
                 </Link>
                 <div className="pick-footer">
-                  <div><strong>{formatPrice(product.pricePaise)}</strong> <span className="text-xs text-muted-foreground">{product.packSizeGrams} g</span></div>
+                  <div className="flex flex-wrap items-baseline gap-x-1.5">
+                    <strong>{formatPrice(product.pricePaise)}</strong>
+                    {product.compareAtPricePaise !== null && product.compareAtPricePaise > product.pricePaise && (
+                      <del className="text-sm text-muted-foreground">
+                        <span className="sr-only">Original price </span>{formatPrice(product.compareAtPricePaise)}
+                      </del>
+                    )}
+                  </div>
                   <ProductCardActions product={product} compact className="w-32 max-w-[55%] justify-end" />
                 </div>
               </article>

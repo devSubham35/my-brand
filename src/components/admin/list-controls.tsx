@@ -6,24 +6,26 @@ import {
   Mail, MailCheck, MailQuestion, Package, PackageCheck, PackageX, RefreshCw, RotateCcw,
   Settings, ShieldCheck, TimerOff, ToggleLeft, ToggleRight, Truck, Undo2,
 } from "lucide-react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 
 import { AdminCombobox } from "@/components/admin/admin-combobox";
+import { OrderDateFilter } from "@/components/admin/order-date-filter";
 import { GoogleIcon } from "@/components/common/google-icon";
+import { PageHeader } from "@/components/common/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { adminPageSize, adminPageSizes, listPageSize, filterValue, listSearch, type FilterField } from "@/lib/admin-list";
+import { adminPageSize, adminPageSizes, listPageSize, filterValue, listSearch, orderDateRange, type FilterField } from "@/lib/admin-list";
 
 const paymentIcons: Record<string, ReactNode> = {
   all: <CreditCard className="size-4 text-current" aria-hidden />,
   pending: <Clock3 className="size-4 text-amber-700" aria-hidden />,
   paid: <CircleCheck className="size-4 text-emerald-700" aria-hidden />,
   failed: <CircleX className="size-4 text-red-600" aria-hidden />,
-  refunded: <Undo2 className="size-4 text-blue-700" aria-hidden />,
+  refunded: <Undo2 className="size-4 text-indigo-700" aria-hidden />,
 };
 
 const filterIcons: Record<NonNullable<FilterField["iconSet"]>, Record<string, ReactNode>> = {
@@ -65,9 +67,9 @@ const filterIcons: Record<NonNullable<FilterField["iconSet"]>, Record<string, Re
     all: <ClipboardList className="size-4 text-current" aria-hidden />,
     pending_payment: paymentIcons.pending,
     confirmed: <CircleCheck className="size-4 text-blue-700" aria-hidden />,
-    processing: <RefreshCw className="size-4 text-indigo-700" aria-hidden />,
+    processing: <RefreshCw className="size-4 text-orange-700" aria-hidden />,
     packed: <Package className="size-4 text-violet-700" aria-hidden />,
-    shipped: <Truck className="size-4 text-sky-700" aria-hidden />,
+    shipped: <Truck className="size-4 text-cyan-700" aria-hidden />,
     delivered: <PackageCheck className="size-4 text-emerald-700" aria-hidden />,
     cancelled: paymentIcons.failed,
     expired: <TimerOff className="size-4 text-stone-600" aria-hidden />,
@@ -78,7 +80,9 @@ const filterIcons: Record<NonNullable<FilterField["iconSet"]>, Record<string, Re
   },
 };
 
-export function ListFilters({ label, placeholder, fields = [], action }: {
+export function ListFilters({ label, placeholder, fields = [], action, dateRange = false, quickTabs }: {
+  quickTabs?: { title: string; field: string; values: string[] };
+  dateRange?: boolean;
   label: string;
   placeholder: string;
   fields?: FilterField[];
@@ -88,18 +92,22 @@ export function ListFilters({ label, placeholder, fields = [], action }: {
   const path = usePathname();
   const params = useSearchParams();
   const appliedSearch = listSearch(params.get("q"));
+  const tabField = fields.find(field => field.name === quickTabs?.field);
   const applied = Object.fromEntries(fields.map(field => [field.name, filterValue(field, params.get(field.name))]));
+  const range = dateRange ? orderDateRange(params.get("from"), params.get("to")) : undefined;
   const [search, setSearch] = useState(appliedSearch);
+  const [debouncing, setDebouncing] = useState(false);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [pending, start] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const selection = { ...applied, ...draft };
+  const selection: Record<string, string> = { ...applied, ...range, ...draft };
   const changed = search.trim() !== appliedSearch || fields.some(({ name }) => selection[name] !== applied[name]);
-  const active = params.has("column") || !!appliedSearch || fields.some(field => applied[field.name] !== field.options[0][0]);
+  const active = !!range || params.has("column") || !!appliedSearch || fields.some(field => applied[field.name] !== field.options[0][0]);
 
   useEffect(() => {
     function restore() {
       clearTimeout(timer.current);
+      setDebouncing(false);
       setSearch(listSearch(new URLSearchParams(window.location.search).get("q")));
       setDraft({});
     }
@@ -112,12 +120,17 @@ export function ListFilters({ label, placeholder, fields = [], action }: {
 
   function navigate(text: string, selection: Record<string, string>, reset = false) {
     clearTimeout(timer.current);
+    setDebouncing(false);
     const next = new URLSearchParams();
     const size = listPageSize(params.get("pageSize"));
     if (size !== adminPageSize) next.set("pageSize", String(size));
     const column = params.get("column");
     if (!reset && column && selection.sort === applied.sort) next.set("column", column);
     if (text.trim()) next.set("q", text.trim());
+    if (dateRange && selection.from && selection.to) {
+      next.set("from", selection.from);
+      next.set("to", selection.to);
+    }
     for (const { name, options } of fields) {
       if (selection[name] && selection[name] !== options[0][0]) next.set(name, selection[name]);
     }
@@ -127,14 +140,21 @@ export function ListFilters({ label, placeholder, fields = [], action }: {
   function updateSearch(value: string) {
     setSearch(value);
     clearTimeout(timer.current);
-    if (value.trim() !== appliedSearch || pending) {
+    const waiting = value.trim() !== appliedSearch || pending;
+    setDebouncing(waiting);
+    if (waiting) {
       timer.current = setTimeout(() => navigate(value, selection), 400);
     }
   }
 
-  return (
+  function updateField(name: string, value: string) {
+    setDraft(prev => ({ ...prev, [name]: value }));
+    navigate(search, { ...selection, [name]: value });
+  }
+
+  const filters = (
     <div className="mb-5 flex flex-wrap items-end gap-3 rounded-2xl bg-white p-4 shadow-sm">
-      <form aria-label={label} aria-busy={pending} className="contents"
+      <form aria-label={label} aria-busy={pending || debouncing} className="contents"
         onSubmit={event => {
           event.preventDefault();
           if (search.trim() !== appliedSearch) navigate(search, selection);
@@ -154,13 +174,17 @@ export function ListFilters({ label, placeholder, fields = [], action }: {
               value, label: title, icon: iconSet ? filterIcons[iconSet][value] : undefined,
             }))}
             value={selection[name]}
-            onValueChange={value => {
-              setDraft(prev => ({ ...prev, [name]: value }));
-              navigate(search, { ...selection, [name]: value });
-            }}
+            onValueChange={value => updateField(name, value)}
           />
         ))}
-        <Button type="button" variant="outline" className="w-full whitespace-nowrap sm:w-auto" disabled={!active && !changed && !pending}
+        {dateRange && <OrderDateFilter from={selection.from} to={selection.to}
+          onChange={(from, to) => {
+            setDraft(prev => ({ ...prev, from, to }));
+            navigate(search, { ...selection, from, to });
+          }} />}
+        <Button type="button" variant="lime"
+          className="w-full shrink-0 whitespace-nowrap px-4 disabled:bg-stone-100 disabled:text-muted-foreground disabled:opacity-100 disabled:shadow-none disabled:ring-1 disabled:ring-inset disabled:ring-border sm:w-auto"
+          disabled={!active && !changed && !pending}
           onClick={() => {
             setSearch("");
             setDraft(Object.fromEntries(fields.map(field => [field.name, field.options[0][0]])));
@@ -172,6 +196,24 @@ export function ListFilters({ label, placeholder, fields = [], action }: {
       {action && <div className="w-full sm:ml-auto sm:w-auto">{action}</div>}
     </div>
   );
+  if (!quickTabs || !tabField) return filters;
+
+  return <>
+    <PageHeader title={quickTabs.title} action={
+      <div role="group" aria-label={`Quick filter by ${tabField.label.toLowerCase()}`} aria-busy={pending}
+        className="flex max-w-full gap-1 overflow-x-auto rounded-xl border bg-white p-1 shadow-xs sm:max-w-[65vw]">
+        {quickTabs.values.map(value => (
+          <button key={value} type="button" aria-pressed={selection[tabField.name] === value}
+            onClick={() => updateField(tabField.name, value)}
+            className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold hover:bg-orange-50 focus-visible:outline-2 focus-visible:-outline-offset-2 aria-pressed:bg-primary aria-pressed:text-white aria-pressed:[&_svg]:text-orange-300">
+            {tabField.iconSet && filterIcons[tabField.iconSet][value]}
+            {value === "all" ? "All" : tabField.options.find(([key]) => key === value)?.[1] ?? value}
+          </button>
+        ))}
+      </div>
+    } />
+    {filters}
+  </>;
 }
 
 export function ListPagination({ page, pageSize, total }: { page: number; pageSize: number; total: number }) {
@@ -200,7 +242,7 @@ export function ListPagination({ page, pageSize, total }: { page: number; pageSi
       </Button>
     ) : (
       <Button asChild variant="outline" size="icon" className={className}>
-        <Link href={href(target)} scroll={false} aria-label={label}><Icon className="size-4" /></Link>
+        <Link href={href(target)} scroll={false} aria-label={label}><Icon className="size-4" /><AdminLinkProgress /></Link>
       </Button>
     );
   }
@@ -226,7 +268,7 @@ export function ListPagination({ page, pageSize, total }: { page: number; pageSi
             {total ? <><strong className="text-primary">{first}&ndash;{last}</strong> of <strong className="text-primary">{total}</strong></> : "No results"}
           </span>
         </div>
-        {page > pages ? <Link className="font-bold underline" href={href(1)}>Return to first page</Link> :
+        {page > pages ? <Link className="font-bold underline" href={href(1)}>Return to first page<AdminLinkProgress /></Link> :
           <div className="flex items-center gap-1 @sm:gap-2">
             {control("First page", 1, ChevronsLeft)}
             {control("Previous page", page - 1, ChevronLeft)}
@@ -239,4 +281,9 @@ export function ListPagination({ page, pageSize, total }: { page: number; pageSi
       </div>
     </nav>
   );
+}
+
+export function AdminLinkProgress() {
+  const { pending } = useLinkStatus();
+  return pending ? <span hidden data-link-loading /> : null;
 }

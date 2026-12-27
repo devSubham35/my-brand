@@ -32,7 +32,7 @@ export function CopyableText({ value, label = "Copy value", displayValue, inline
   if (inline) {
     return (
       <span className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="break-all">{displayValue ?? value}</span>
+        <span className="break-all" title={displayValue ? value : undefined}>{displayValue ?? value}</span>
         <button
           type="button"
           aria-label={label}

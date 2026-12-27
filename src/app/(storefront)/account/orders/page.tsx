@@ -6,6 +6,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { orderHistory, ordersPerPage, type HistoryQuery } from "@/lib/order-history";
 import { OrdersTable } from "@/components/account/orders-table";
+import { PastOrderFilter } from "@/components/account/past-order-filter";
 import { OrderDetails } from "@/components/account/order-details";
 import { getCustomerOrders } from "@/server/customer/account-service";
 import { requireCustomerPage } from "@/server/customer/auth";
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "My orders", robots: { index: false, 
 
 export default async function CustomerOrdersPage({ searchParams }: { searchParams: Promise<HistoryQuery & { order?: string }> }) {
   const query = await searchParams;
-  const { page, past, search } = orderHistory(query);
+  const { page, past, status, search } = orderHistory(query);
   const url = "/account/orders";
   const customer = await requireCustomerPage(url + search());
   const offset = (page - 1) * ordersPerPage;
@@ -22,6 +23,7 @@ export default async function CustomerOrdersPage({ searchParams }: { searchParam
     limit: ordersPerPage,
     offset,
     past,
+    status,
   });
   const pages = Math.ceil(total / ordersPerPage);
   if (page > 1 && !orders.length) redirect(url + search(1));
@@ -36,31 +38,34 @@ export default async function CustomerOrdersPage({ searchParams }: { searchParam
       <nav className="order-tabs" aria-label="Filter orders">
         <Link href={url} aria-current={!past ? "page" : undefined}>All orders</Link>
         <Link href={url + search(1, true)} aria-current={past ? "page" : undefined}>Past orders</Link>
-        <span className="ml-auto self-center text-xs font-bold">{total} {total === 1 ? "order" : "orders"}</span>
+        <div className="ml-auto flex items-center gap-3 self-center max-sm:pb-2">
+          {past && <PastOrderFilter status={status} />}
+          <span aria-live="polite" className="text-xs font-bold">{total} {total === 1 ? "order" : "orders"}</span>
+        </div>
       </nav>
-      {past && total > 0 && <p className="mb-5 text-sm text-muted-foreground">Delivered, cancelled and expired orders</p>}
       {past && !total ? (
         <section className="flex flex-wrap items-center gap-4 rounded-2xl border border-primary/10 bg-[#fff8ed] p-5 sm:p-6">
           <span className="grid size-14 place-items-center rounded-full bg-[#ffdfad]">
             <History aria-hidden="true" className="size-7" />
           </span>
           <div className="flex-[1_1_18rem]">
-            <h2 className="text-lg font-extrabold tracking-tight">No past orders yet</h2>
-            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Delivered, cancelled and expired orders will appear here.</p>
+            <h2 className="text-lg font-extrabold tracking-tight">{status ? `No ${status} orders` : "No past orders yet"}</h2>
           </div>
           <Link href={url} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-white hover:bg-[#533022]">
             View all orders <ArrowRight aria-hidden="true" size={16} />
           </Link>
         </section>
       ) : !total ? (
-        <div className="empty-bag">
-          <Image src="/images/bros-pudina.webp" width={1254} height={1254} sizes="(max-width: 760px) 68vw, 300px" alt="" />
-          <div>
-            <h2 className="snack-title">No orders yet.</h2>
-            <p className="mt-4">Your first order will appear here.</p>
-            <Link className="snack-cta mt-6" href="/products">Browse flavours <ArrowRight /></Link>
+        <section className="empty-bag" aria-labelledby="empty-orders-title">
+          <div className="empty-bag-copy">
+            <h2 id="empty-orders-title">No orders yet.</h2>
+            <p>Your first order will appear here.</p>
+            <Link className="empty-bag-link" href="/products">Browse flavours <ArrowRight aria-hidden="true" size={16} /></Link>
           </div>
-        </div>
+          <div className="empty-bag-art" aria-hidden="true">
+            <Image src="/brand-assets/cheese_bomb.webp" width={1024} height={1536} sizes="(max-width: 500px) 72px, 108px" alt="" />
+          </div>
+        </section>
       ) : (
         <OrdersTable
           orders={orders}

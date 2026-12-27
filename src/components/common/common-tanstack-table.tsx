@@ -14,7 +14,7 @@ import {
   SearchX,
 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useTransition, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -38,6 +38,7 @@ export function CommonTanstackTable<TData>({
   renderExpanded,
 }: CommonTanstackTableProps<TData>) {
   const router = useRouter();
+  const [sortingPending, startSorting] = useTransition();
   const path = usePathname();
   const params = useSearchParams();
   const column = params.get("column");
@@ -59,7 +60,7 @@ export function CommonTanstackTable<TData>({
       query.delete("page");
       if (next) query.set("column", (next.desc ? "-" : "") + next.id);
       else query.delete("column");
-      router.replace(query.size ? path + "?" + query : path, { scroll: false });
+      startSorting(() => router.replace(query.size ? path + "?" + query : path, { scroll: false }));
     },
     getCoreRowModel: getCoreRowModel(),
   });
@@ -67,7 +68,7 @@ export function CommonTanstackTable<TData>({
   return (
     <section className="admin-table-panel min-w-0 overflow-hidden rounded-xl border border-border bg-white shadow-sm">
       <div className={cn("h-full overflow-auto", !rows.length && "flex flex-col")}>
-        <table className="w-full border-collapse text-left text-sm" style={{ minWidth }}>
+        <table aria-busy={sortingPending} className="w-full border-collapse text-left text-sm" style={{ minWidth }}>
           <caption className="sr-only">{caption}</caption>
           <thead className="sticky top-0 z-10 bg-[#eef1e9] text-[0.72rem] uppercase tracking-[0.08em] text-primary/65">
             {table.getHeaderGroups().map((group) => (

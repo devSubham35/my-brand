@@ -1,4 +1,5 @@
 import { SiteFooter } from "@/components/layout/site-footer";
+import { StorefrontReviewPrompt } from "@/components/account/review-editor";
 import { SiteHeader } from "@/components/layout/site-header";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { getShopNavigationProducts } from "@/data/products";
@@ -22,6 +23,7 @@ export default async function StorefrontLayout({
       <SiteHeader shopProducts={shopProducts} />
       <main className="storefront overflow-x-clip">{children}</main>
       <SiteFooter />
+      <StorefrontReviewPrompt />
     </QueryProvider>
   );
 }

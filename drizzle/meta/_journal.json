@@ -134,6 +134,48 @@
       "when": 1798382383692,
       "tag": "0018_customer_on_signup",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798382754110,
+      "tag": "0019_verified_product_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798383936754,
+      "tag": "0020_product_benefits",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798383994357,
+      "tag": "0021_sample_ingredient_lists",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798386413045,
+      "tag": "0022_delivery_review_prompts",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798387508413,
+      "tag": "0023_review_photos",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798389505175,
+      "tag": "0024_account_notifications",
+      "breakpoints": true
     }
   ]
 }

@@ -111,6 +111,3 @@ export async function resetCustomerPassword(input: ResetPasswordInput): Promise<
   }
 }
 
-export async function logoutCustomer(): Promise<void> {
-  await auth.signOut();
-}

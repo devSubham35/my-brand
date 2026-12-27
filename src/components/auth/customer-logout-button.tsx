@@ -4,7 +4,7 @@ import { LogOut } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { logoutCustomer } from "@/app/(storefront)/customer-auth-actions";
+import { authClient } from "@/lib/auth/client";
 import { ConfirmationDialog } from "@/components/common/confirmation-dialog";
 import { Button } from "@/components/ui/button";
 
@@ -21,7 +21,12 @@ export function CustomerLogoutButton({ onLogout }: { onLogout?: () => void }) {
         pendingLabel="Signing out…"
         onConfirm={async () => {
           try {
-            await logoutCustomer();
+            setFailed(false);
+            const { error } = await authClient.signOut();
+            if (error) {
+              setFailed(true);
+              return;
+            }
             onLogout?.();
             router.replace("/");
             router.refresh();

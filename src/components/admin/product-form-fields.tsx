@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 export type ProductValue = {
   id?: string; name?: string; slug?: string; sku?: string | null; description?: string;
   price_paise?: number; compare_at_price_paise?: number | null;
-  pack_size_grams?: number; ingredients?: string[]; stock_quantity?: number;
+  pack_size_grams?: number; ingredients?: string[]; benefits?: string; sample_ingredients?: boolean; stock_quantity?: number;
   featured?: boolean; active?: boolean;
   nutrition?: { servingSizeGrams:number; energyKcal:number; proteinGrams:number; carbohydratesGrams:number; fatGrams:number; fiberGrams:number } | null;
 };
@@ -132,7 +132,7 @@ export function ProductFormFields({ product = {}, activeStep, errors = {}, showS
         <div className="space-y-2"><Label htmlFor="product-name">Product name</Label><Input id="product-name" className={inputClassName} name="name" placeholder="e.g. Pudina Punch" required minLength={2} aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? "product-name-error" : undefined} defaultValue={product.name} onChange={(event) => setProductName(event.currentTarget.value)} /><FieldError id="product-name-error" message={errors.name} /></div>
         <div className="space-y-2"><FieldLabel htmlFor="product-slug" label="Slug" hint="Use lowercase letters, numbers and hyphens only." /><div className="flex gap-2"><Input ref={slugRef} id="product-slug" className={cn(inputClassName, "flex-1")} name="slug" placeholder="e.g. pudina-punch" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" aria-invalid={Boolean(errors.slug)} aria-describedby={errors.slug ? "product-slug-error" : undefined} defaultValue={product.slug} /><Button type="button" size="sm" variant="outline" className="h-11 shrink-0" disabled={!canGenerateSlug} onClick={generateSlug}><WandSparkles className="size-4" />Generate</Button></div><FieldError id="product-slug-error" message={errors.slug} /></div>
         <div className="space-y-2"><Label htmlFor="product-sku">SKU</Label><Input id="product-sku" className={inputClassName} name="sku" placeholder="e.g. PP-70" aria-invalid={Boolean(errors.sku)} aria-describedby={errors.sku ? "product-sku-error" : undefined} defaultValue={product.sku ?? ""} /><FieldError id="product-sku-error" message={errors.sku} /></div>
-        <div className={cn("space-y-2 sm:col-span-2", activeStep === undefined && "lg:col-span-3")}><Label htmlFor="product-description">Description</Label><Textarea id="product-description" rows={4} name="description" placeholder="Describe the flavour, texture and key product details" className="field-sizing-fixed h-24 min-h-24 max-h-24 resize-none" required minLength={10} aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? "product-description-error" : undefined} defaultValue={product.description} /><FieldError id="product-description-error" message={errors.description} /></div>
+        <div className={cn("space-y-2 sm:col-span-2", activeStep === undefined && "lg:col-span-3")}><Label htmlFor="product-description">Description</Label><Textarea id="product-description" rows={4} name="description" placeholder="Write three short lines about flavour, texture and serving suggestions" className="field-sizing-fixed h-24 min-h-24 max-h-24 resize-none" required minLength={10} aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? "product-description-error" : undefined} defaultValue={product.description} /><FieldError id="product-description-error" message={errors.description} /></div>
       </section>
 
       <section data-product-step="1" className={stepClassName(1)} aria-labelledby={activeStep !== undefined ? "product-step-commerce" : undefined}>
@@ -143,7 +143,21 @@ export function ProductFormFields({ product = {}, activeStep, errors = {}, showS
       </section>
 
       <section data-product-step="2" className={stepClassName(2)} aria-labelledby={activeStep !== undefined ? "product-step-details" : undefined}>
-        <div className="space-y-2 sm:col-span-2"><FieldLabel htmlFor="ingredients" label="Ingredients" hint="Separate each ingredient with a comma." /><Textarea id="ingredients" rows={3} name="ingredients" placeholder="e.g. Makhana, pudina seasoning, rock salt" className="field-sizing-fixed h-24 min-h-24 max-h-24 resize-none" required aria-invalid={Boolean(errors.ingredients)} aria-describedby={errors.ingredients ? "ingredients-error" : undefined} defaultValue={product.ingredients?.join(", ")} /><FieldError id="ingredients-error" message={errors.ingredients} /></div>
+        <div className="space-y-2 sm:col-span-2"><FieldLabel htmlFor="ingredients" label="Ingredients" hint="Enter ingredients in pack order, separated by commas. Leave blank until confirmed." /><Textarea id="ingredients" rows={3} name="ingredients" placeholder="e.g. Makhana, pudina seasoning, rock salt" className="field-sizing-fixed h-24 min-h-24 max-h-24 resize-none" aria-invalid={Boolean(errors.ingredients)} aria-describedby={errors.ingredients ? "ingredients-error" : undefined} defaultValue={product.ingredients?.join(", ")} /><FieldError id="ingredients-error" message={errors.ingredients} /></div>
+        <div className="space-y-2 sm:col-span-2">
+          <Label htmlFor="ingredient-mode">Ingredient list source</Label>
+          <select id="ingredient-mode" name="ingredientMode" className="block rounded-lg border p-2 text-sm"
+            defaultValue={product.sample_ingredients ? "sample" : "pack"}>
+            <option value="sample">Development sample (preview only)</option>
+            <option value="pack">Product pack (publish on storefront)</option>
+          </select>
+        </div>
+        <div className="space-y-2 sm:col-span-2">
+          <FieldLabel htmlFor="benefits" label="Makhana benefits" hint="Write one point per line. Leave blank to hide this section." />
+          <Textarea id="benefits" name="benefits" rows={4} maxLength={2000} defaultValue={product.benefits}
+            aria-invalid={Boolean(errors.benefits)} aria-describedby={errors.benefits ? "benefits-error" : undefined} />
+          <FieldError id="benefits-error" message={errors.benefits} />
+        </div>
         <fieldset className="grid gap-4 rounded-xl border border-primary/15 p-4 sm:col-span-2 sm:grid-cols-3"><legend className="px-2 text-sm font-black text-primary">Nutrition <span className="font-normal text-muted-foreground">(complete all fields or leave all blank)</span></legend>{nutritionFields.map(([label,name,defaultValue])=>{ const errorId = `${name}-error`; return <div key={name} className="space-y-2"><Label htmlFor={name} className="text-xs">{label}</Label><Input id={name} className={inputClassName} name={name} type="number" placeholder={`Enter ${label.toLowerCase()}`} min="0" step="0.1" aria-invalid={Boolean(errors[name])} aria-describedby={errors[name] ? errorId : undefined} defaultValue={defaultValue ?? ""}/><FieldError id={errorId} message={errors[name]} /></div>; })}</fieldset>
         {showStatusFields && <div className="sm:col-span-2"><ProductStatusFields product={product} /></div>}
       </section>

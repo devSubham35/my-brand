@@ -59,7 +59,16 @@ const productSummarySelection = {
   stockQuantity: availableStock,
 };
 
-const productCardSelection = { ...productSummarySelection, galleryImages: productGalleryImages };
+type ReviewSummary = { count: number; average: string | null };
+
+const productCardSelection = {
+  ...productSummarySelection,
+  galleryImages: productGalleryImages,
+  reviewSummary: sql<ReviewSummary>`(
+    select json_build_object('count', count(*), 'average', round(avg(r.rating), 1)::text)
+    from reviews r where r.product_id = ${products}.${sql.identifier(products.id.name)} and r.status = 'published'
+  )`,
+};
 
 export function getAccountPicks() {
   return db
@@ -71,6 +80,7 @@ export function getAccountPicks() {
 }
 
 export type ProductCardData = {
+  reviewSummary: ReviewSummary;
   id: string;
   slug: string;
   name: string;
@@ -86,6 +96,8 @@ export type ProductCardData = {
 export type ProductNavigationData = Pick<ProductCardData, "id" | "slug" | "name">;
 
 export type ProductDetailData = ProductCardData & {
+  sampleIngredients: boolean;
+  benefits: string;
   ingredients: string[];
   nutrition: (typeof products.$inferSelect)["nutrition"];
 };
@@ -117,6 +129,8 @@ export const getProductBySlug = cache(
     const [product] = await db
       .select({
         ...productCardSelection,
+        sampleIngredients: products.sampleIngredients,
+        benefits: products.benefits,
         ingredients: products.ingredients,
         nutrition: products.nutrition,
       })

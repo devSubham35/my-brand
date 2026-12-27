@@ -9,12 +9,14 @@ import { getServerEnvironment } from "../src/lib/env/server";
 import { maximumProductImages } from "../src/lib/product-images";
 import { detectImageContentType } from "../src/server/admin/request-security";
 
+const makhanaBenefits = "Makhana provides carbohydrates that the body uses for energy.\nThe popped seeds contribute plant protein to your daily intake.\nMakhana adds dietary fibre, which helps support regular digestion.";
+
 const catalog = [
-  { slug: "classic-salted", name: "Classic Salted", file: "clasic_salted.webp", description: "A light sprinkle of salt lets the delicate, nutty taste of makhana come through. Try a handful with masala chai or scatter a few over cucumber raita just before serving." },
-  { slug: "cheese-bomb", name: "Cheese Bomb", file: "cheese_bomb.webp", description: "A bold, savoury cheese flavour coats each crisp puff. Pour a bowl for movie night, or mix in Classic Salted for a milder cheesy crunch." },
-  { slug: "peri-peri", name: "Peri Peri", file: "peri_peri.webp", description: "A tangy first bite gives way to a lingering chilli kick. Pair this fiery crunch with chilled lime soda or a spoonful of cool mint yoghurt." },
-  { slug: "pudina-masala", name: "Pudina Masala", file: "pudina_masala.webp", description: "Cool mint meets a warm, savoury masala finish. Toss a handful with chopped cucumber, onion and a squeeze of lime for a quick makhana chaat." },
-  { slug: "tangy-tomato", name: "Tangy Tomato", file: "tangy_tomato.webp", description: "A sweet tomato note gives way to a bright, tangy finish. Try it with a grilled cheese sandwich or crumble a few puffs over tomato soup." },
+  { slug: "classic-salted", ingredients: ["Popped makhana", "Sunflower oil", "Sea salt", "White pepper"], name: "Classic Salted", file: "clasic_salted.webp", description: "A light sprinkle of salt brings out the nutty flavour of each puff.\nThe crisp shell gives way to an airy centre.\nScatter a handful over cucumber raita just before serving to keep the crunch." },
+  { slug: "cheese-bomb", ingredients: ["Popped makhana", "Sunflower oil", "Cheddar cheese powder (milk)", "Onion powder", "Garlic powder", "Paprika", "Salt"], name: "Cheese Bomb", file: "cheese_bomb.webp", description: "Bold cheese flavour coats each crisp makhana puff.\nThe savoury finish makes this a good pick for a movie-night snack bowl.\nMix with Classic Salted when you want a gentler cheese flavour." },
+  { slug: "peri-peri", ingredients: ["Popped makhana", "Sunflower oil", "Red chilli powder", "Paprika", "Garlic powder", "Onion powder", "Lemon powder", "Salt"], name: "Peri Peri", file: "peri_peri.webp", description: "Peri Peri starts tangy, then builds to a lingering chilli heat.\nThe airy puff gives the seasoning plenty of surface to cling to.\nPair a handful with cool mint yoghurt for a creamy contrast." },
+  { slug: "pudina-masala", ingredients: ["Popped makhana", "Sunflower oil", "Dried mint", "Roasted cumin", "Dried mango powder", "Coriander powder", "Black salt"], name: "Pudina Masala", file: "pudina_masala.webp", description: "Cool mint comes through first, followed by a warm masala finish.\nEach puff adds a crisp bite to a bowl of chopped cucumber and onion.\nSqueeze over a little lime just before serving for a quick makhana chaat." },
+  { slug: "tangy-tomato", ingredients: ["Popped makhana", "Sunflower oil", "Tomato powder", "Sugar", "Garlic powder", "Onion powder", "Red chilli powder", "Salt"], name: "Tangy Tomato", file: "tangy_tomato.webp", description: "A sweet tomato note gives way to a bright, tangy finish.\nThe crisp puffs make a lively side for a grilled cheese sandwich.\nFor a crunchy soup topping, crumble a few over the bowl at the last minute." },
 ];
 
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
@@ -70,10 +72,10 @@ try {
 
       // No verified selling price or stock was supplied. Create an inactive draft.
       await client.query(
-        `INSERT INTO products (slug, name, description, sku, price_paise, pack_size_grams, active)
-         VALUES ($1, $2, $3, $4, 0, 60, false)
+        `INSERT INTO products (slug, name, description, sku, price_paise, pack_size_grams, active, benefits, ingredients, sample_ingredients)
+         VALUES ($1, $2, $3, $4, 0, 60, false, $5, $6, true)
          ON CONFLICT (slug) DO NOTHING`,
-        [product.slug, `${product.name} Makhana`, product.description, sku],
+        [product.slug, `${product.name} Makhana`, product.description, sku, makhanaBenefits, product.ingredients],
       );
       const { rows: [record] } = await client.query<{ id: string; sku: string | null }>(
         "SELECT id, sku FROM products WHERE slug=$1 FOR UPDATE",

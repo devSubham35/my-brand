@@ -137,7 +137,7 @@ export async function OrderDetails({ id, query }: { id: string; query: Record<st
     (status) => order.payment_status === "paid" || status === "cancelled",
   );
   return (
-    <OrderDrawer reference={text(order.reference)}>
+    <OrderDrawer reference={text(order.reference)} email={text(order.customer_email)}>
       <section className="rounded-2xl bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-black text-primary">Purchased items</h2>

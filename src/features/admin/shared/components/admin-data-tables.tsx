@@ -159,6 +159,7 @@ export type AdminOrderRow = {
   reference: string;
   customerName: string;
   customerPhone: string;
+  customerEmail: string;
   status: string;
   paymentStatus: string;
   totalPaise: number;
@@ -176,13 +177,53 @@ function ViewOrderLink({ order }: { order: AdminOrderRow }) {
   );
 }
 
+const orderDate = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium" });
+const orderTime = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", timeStyle: "short", hour12: true });
+
 const orderColumns: DataTableColumn<AdminOrderRow>[] = [
-  { id: "reference", header: "Reference", sortValue: (order) => order.reference, className: "font-black text-primary", cell: (order) => <CopyableText value={order.reference} label="Copy order reference" /> },
-  { id: "customer", header: "Customer", sortValue: (order) => order.customerName, cell: (order) => <><b>{order.customerName}</b><small className="block text-muted-foreground">{order.customerPhone}</small></> },
+  {
+    id: "reference", header: "Order ID", sortValue: (order) => order.reference,
+    className: "font-black text-primary whitespace-nowrap",
+    cell: ({ reference }) => (
+      <CopyableText
+        value={reference}
+        displayValue={reference.length > 12 ? `${reference.slice(0, 7)}…${reference.slice(-4)}` : undefined}
+        label="Copy order ID"
+      />
+    ),
+  },
+  {
+    id: "customer", header: "Customer", sortValue: (order) => order.customerName,
+    cell: (order) => (
+      <div className="max-w-72 whitespace-normal">
+        <b>{order.customerName}</b>
+        <small className="block text-muted-foreground">{order.customerPhone}</small>
+      </div>
+    ),
+  },
+  {
+    id: "email", header: "Email", sortValue: (order) => order.customerEmail,
+    cell: (order) => (
+      <div className="min-w-44 max-w-72 text-xs whitespace-normal">
+        <CopyableText value={order.customerEmail} label="Copy customer email" />
+      </div>
+    ),
+  },
+  {
+    id: "date", header: "Order date & time", sortValue: (order) => order.createdAt,
+    cell: ({ createdAt }) => {
+      const placed = new Date(createdAt);
+      return (
+        <time dateTime={createdAt} className="whitespace-nowrap tabular-nums">
+          {orderDate.format(placed)}
+          <small className="block text-muted-foreground">{orderTime.format(placed)} IST</small>
+        </time>
+      );
+    },
+  },
+  { id: "total", header: "Total", sortValue: (order) => order.totalPaise, className: "font-bold", cell: (order) => formatPrice(order.totalPaise) },
   { id: "order", header: "Order status", className: "whitespace-nowrap", sortValue: (order) => order.status, cell: (order) => <OrderStatus value={order.status} /> },
   { id: "payment", header: "Payment status", className: "whitespace-nowrap", sortValue: (order) => order.paymentStatus, cell: (order) => <OrderStatus value={order.paymentStatus} /> },
-  { id: "total", header: "Total", sortValue: (order) => order.totalPaise, className: "font-bold", cell: (order) => formatPrice(order.totalPaise) },
-  { id: "date", header: "Date", sortValue: (order) => order.createdAt, cell: (order) => new Date(order.createdAt).toLocaleDateString("en-IN") },
   { id: "actions", header: "Action", cell: (order) => <ViewOrderLink order={order} /> },
 ];
 

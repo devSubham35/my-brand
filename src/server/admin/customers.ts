@@ -42,6 +42,10 @@ export async function listCustomers(search: string, method: string, verification
        WHERE ($1='' OR strpos(lower(u.name),lower($1))>0 OR strpos(lower(u.email),lower($1))>0
               OR strpos(latest.customer_phone,$1)>0)
          AND ($2::boolean IS NULL OR u."emailVerified"=$2)
+         AND NOT EXISTS (
+           SELECT 1 FROM admins a
+           WHERE a.auth_user_id = u.id OR lower(a.email) = lower(u.email)
+         )
      ), selected AS (
        SELECT d.*, stats.*, count(*) OVER()::int AS matches
        FROM directory d

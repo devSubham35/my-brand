@@ -32,11 +32,13 @@ export function ProductCard({ product, priority = false, className }: ProductCar
           <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-xs font-black text-primary">{product.packSizeGrams} g</span>
         </div>
 
-        <div className="mt-1.5 flex items-center gap-1.5 text-xs">
+        <Link href={`${productHref}#customer-reviews-title`} className="mt-1.5 flex w-fit items-center gap-1.5 text-xs">
           <Star className="size-3.5 fill-amber-400 text-amber-500" aria-hidden="true" />
-          <span className="font-bold text-primary">New</span>
-          <span className="text-muted-foreground">(No reviews yet)</span>
-        </div>
+          {product.reviewSummary.count > 0 && <strong>{product.reviewSummary.average}/5</strong>}
+          <span className="text-muted-foreground">{product.reviewSummary.count
+            ? `${product.reviewSummary.count} ${product.reviewSummary.count === 1 ? "review" : "reviews"}`
+            : "No reviews yet"}</span>
+        </Link>
 
         <div className="mt-auto pt-3.5">
           <div className="flex min-h-8 flex-wrap items-center gap-2">

@@ -32,7 +32,9 @@ export const productInputSchema = z.object({
   pricePaise: z.coerce.number().int().positive(),
   compareAtPricePaise: optionalMoney,
   packSizeGrams: z.coerce.number().int().positive().max(10000),
-  ingredients: z.string().transform((value) => value.split(",").map((item) => item.trim()).filter(Boolean)).pipe(z.array(z.string().min(1)).min(1).max(50)),
+  sampleIngredients: z.enum(["sample", "pack"]).transform(value => value === "sample").optional(),
+  benefits: z.string().trim().max(2000).optional(),
+  ingredients: z.string().transform((value) => value.split(",").map((item) => item.trim()).filter(Boolean)).pipe(z.array(z.string().min(1)).max(50)),
   nutrition: z.object({
     servingSizeGrams: z.coerce.number().positive(), energyKcal: z.coerce.number().nonnegative(),
     proteinGrams: z.coerce.number().nonnegative(), carbohydratesGrams: z.coerce.number().nonnegative(),
@@ -238,7 +240,7 @@ export async function getAdminProduct(id: string) {
   const result = await pool.query<{
     id: string; name: string; slug: string; sku: string | null; description: string;
     price_paise: number; compare_at_price_paise: number | null;
-    pack_size_grams: number; ingredients: string[]; stock_quantity: number;
+    pack_size_grams: number; benefits: string; sample_ingredients: boolean; ingredients: string[]; stock_quantity: number;
     featured: boolean; active: boolean;
     nutrition: { servingSizeGrams:number; energyKcal:number; proteinGrams:number; carbohydratesGrams:number; fatGrams:number; fiberGrams:number } | null;
   }>("SELECT * FROM products WHERE id = $1 LIMIT 1", [id]);
@@ -261,7 +263,7 @@ export async function saveProduct(
     if (productId) {
       const existing = await client.query<Record<string, unknown>>(
         `SELECT id, name, slug, sku, description, price_paise,
-                compare_at_price_paise, pack_size_grams, ingredients, nutrition,
+                compare_at_price_paise, pack_size_grams, ingredients, benefits, sample_ingredients, nutrition,
                 stock_quantity, featured, active
            FROM products WHERE id = $1 FOR UPDATE`,
         [productId],
@@ -271,10 +273,10 @@ export async function saveProduct(
         `UPDATE products SET name=$1, slug=$2, sku=$3, description=$4,
                 price_paise=$5, compare_at_price_paise=$6,
                 pack_size_grams=$7, ingredients=$8, nutrition=$9::jsonb, featured=$10, active=$11,
-                updated_at=now() WHERE id=$12`,
+                benefits=coalesce($13, benefits), sample_ingredients=coalesce($14, sample_ingredients), updated_at=now() WHERE id=$12`,
         [input.name, input.slug, input.sku ?? null, input.description,
           input.pricePaise, input.compareAtPricePaise ?? null, input.packSizeGrams,
-          input.ingredients, JSON.stringify(input.nutrition ?? null), input.featured, input.active, productId],
+          input.ingredients, JSON.stringify(input.nutrition ?? null), input.featured, input.active, productId, input.benefits, input.sampleIngredients],
       );
       if (input.stockQuantity !== Number(existing.rows[0].stock_quantity)) {
         throw new AdminServiceError("stock_requires_adjustment", "Use Inventory to change stock so the movement is audited.", 400);
@@ -285,11 +287,11 @@ export async function saveProduct(
         `INSERT INTO products
           (name, slug, sku, description, price_paise,
            compare_at_price_paise, pack_size_grams, ingredients, nutrition, stock_quantity,
-           featured, active, created_at, updated_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12,now(),now()) RETURNING id`,
+           featured, active, benefits, sample_ingredients, created_at, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12,$13,$14,now(),now()) RETURNING id`,
         [input.name, input.slug, input.sku ?? null, input.description,
           input.pricePaise, input.compareAtPricePaise ?? null, input.packSizeGrams,
-          input.ingredients, JSON.stringify(input.nutrition ?? null), input.stockQuantity, input.featured, input.active],
+          input.ingredients, JSON.stringify(input.nutrition ?? null), input.stockQuantity, input.featured, input.active, input.benefits ?? "", input.sampleIngredients ?? false],
       );
       productId = inserted.rows[0]?.id;
       if (!productId) throw new Error("Product insert did not return an ID.");
@@ -414,34 +416,42 @@ export async function listInventoryMovements(limit = adminPageSize, offset = 0, 
   )).rows;
 }
 
-export type OrderFilters = { pageSize?: number; column?: unknown; search?: string; status?: string; payment?: string; sort?: "oldest" | "newest"; page?: number };
+export type OrderFilters = { range?: { from: string; to: string }; pageSize?: number; column?: unknown; search?: string; status?: string; payment?: string; sort?: "oldest" | "newest"; page?: number };
 
 export async function listOrders(filters: OrderFilters = {}) {
   const order = sortPrefix({
-    reference: "o.reference", customer: "o.customer_name", order: "o.status::text",
+    reference: "o.reference", customer: "o.customer_name", email: "lower(o.customer_email)", order: "o.status::text",
     payment: "p.status::text", total: "o.total_paise", date: "o.created_at",
   }, filters.column);
   const page = Math.max(1, filters.page ?? 1);
   const limit = filters.pageSize ?? adminPageSize;
   const search = `%${filters.search?.trim() ?? ""}%`;
   const result = await pool.query<{
-    id: string; reference: string; customer_name: string; customer_phone: string;
+    id: string; reference: string; customer_name: string; customer_email: string; customer_phone: string;
     status: string; payment_status: string; total_paise: number; created_at: Date;
     total_count: number;
   }>(
-    `SELECT o.id,o.reference,o.customer_name,o.customer_phone,o.status::text,
+    `SELECT o.id,o.reference,o.customer_name,o.customer_email,o.customer_phone,o.status::text,
             p.status::text AS payment_status,o.total_paise,o.created_at,
             count(*) OVER()::int AS total_count
        FROM orders o JOIN payments p ON p.order_id=o.id
-      WHERE ($1='%%' OR o.reference ILIKE $1 OR o.customer_name ILIKE $1 OR o.customer_phone ILIKE $1)
+      WHERE ($1='%%' OR o.reference ILIKE $1 OR o.customer_name ILIKE $1 OR o.customer_phone ILIKE $1 OR o.customer_email ILIKE $1)
         AND ($2='all' OR o.status::text=$2)
         AND ($3='all' OR p.status::text=$3)
+        AND ($7::date IS NULL OR o.created_at >= ($7::date::timestamp AT TIME ZONE 'Asia/Kolkata'))
+        AND ($8::date IS NULL OR o.created_at < (($8::date + 1)::timestamp AT TIME ZONE 'Asia/Kolkata'))
       ORDER BY ${order}CASE WHEN $4='oldest' THEN o.created_at END ASC,
                CASE WHEN $4<>'oldest' THEN o.created_at END DESC, o.id DESC
       LIMIT $5 OFFSET $6`,
-    [search, filters.status ?? "all", filters.payment ?? "all", filters.sort ?? "newest", limit, (page - 1) * limit],
+    [search, filters.status ?? "all", filters.payment ?? "all", filters.sort ?? "newest", limit, (page - 1) * limit,
+      filters.range?.from ?? null, filters.range?.to ?? null],
   );
-  return { rows: result.rows, page, pages: Math.max(1, Math.ceil((result.rows[0]?.total_count ?? 0) / limit)) };
+  return {
+    rows: result.rows,
+    page,
+    pages: Math.max(1, Math.ceil((result.rows[0]?.total_count ?? 0) / limit)),
+    quickStatuses: ["all", ...Object.keys(validTransitions)],
+  };
 }
 
 export async function getOrderDetails(id: string) {

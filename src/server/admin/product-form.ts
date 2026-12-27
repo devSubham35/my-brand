@@ -18,6 +18,8 @@ export function parseProductFormData(formData: FormData) {
     description: formData.get("description"),
     pricePaise: rupeesToPaise(formData.get("pricePaise")), compareAtPricePaise: rupeesToPaise(formData.get("compareAtPricePaise"), true),
     packSizeGrams: formData.get("packSizeGrams"), ingredients: formData.get("ingredients"),
+    sampleIngredients: formData.has("ingredientMode") ? formData.get("ingredientMode") : undefined,
+    benefits: formData.get("benefits") ?? undefined,
     nutrition,
     stockQuantity: formData.get("stockQuantity"), featured: formData.get("featured"), active: formData.get("active"),
   });
