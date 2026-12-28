@@ -216,7 +216,7 @@ export function ListFilters({ label, placeholder, fields = [], action, dateRange
   </>;
 }
 
-export function ListPagination({ page, pageSize, total }: { page: number; pageSize: number; total: number }) {
+export function ListPagination({ page, pageSize, total, view }: { page: number; pageSize: number; total: number; view?: string }) {
   const path = usePathname();
   const params = useSearchParams();
   const router = useRouter();
@@ -227,6 +227,7 @@ export function ListPagination({ page, pageSize, total }: { page: number; pageSi
 
   function href(number: number, size = pageSize) {
     const next = new URLSearchParams(params);
+    if (view) next.set("view", view);
     for (const key of ["saved", "error", "edit", "create", "page", "pageSize"]) next.delete(key);
     if (size !== adminPageSize) next.set("pageSize", String(size));
     if (number > 1) next.set("page", String(number));

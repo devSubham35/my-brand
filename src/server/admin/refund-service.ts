@@ -107,19 +107,19 @@ export async function initiateRefund(
       );
     }
     await pool.query(
-      `UPDATE refunds SET razorpay_refund_id=$1,status=$2::refund_status,provider_status=$2::text,
-              processed_at=CASE WHEN $2::text='processed' THEN now() ELSE processed_at END,updated_at=now()
-        WHERE id=$3`,
+      `UPDATE refunds SET razorpay_refund_id=$1,status=CASE WHEN $2::text='failed' THEN 'failed'::refund_status ELSE status END,provider_status=$2::text,
+              failed_at=CASE WHEN $2::text='failed' THEN now() ELSE failed_at END,updated_at=now()
+        WHERE id=$3 AND status='pending' AND razorpay_refund_id IS NULL`,
       [provider.id, provider.status, refundId],
     );
     return refundId;
   } catch (error: unknown) {
     await pool.query(
-      `UPDATE refunds SET status='failed',provider_status='request_failed',failed_at=now(),updated_at=now()
-        WHERE id=$1 AND razorpay_refund_id IS NULL`,
+      `UPDATE refunds SET provider_status='awaiting_reconciliation',updated_at=now()
+        WHERE id=$1 AND status='pending' AND razorpay_refund_id IS NULL`,
       [refundId],
     );
     if (error instanceof AdminServiceError) throw error;
-    throw new AdminServiceError("refund_provider_failed", "Razorpay did not accept the refund request.", 502);
+    throw new AdminServiceError("refund_provider_failed", "Refund outcome is unconfirmed. The amount remains reserved pending reconciliation.", 502);
   }
 }

@@ -120,7 +120,7 @@ export async function getCustomerOrders(
   authUserId: string,
   { limit, offset = 0, past = false, status }: { limit: number; offset?: number; past?: boolean; status?: PastStatus },
 ): Promise<{ orders: CustomerOrderSummary[]; total: number }> {
-  await releaseExpiredReservations();
+  await releaseExpiredReservations(authUserId);
   const result = await pool.query<{
     reference: string;
     created_at: Date;
@@ -157,7 +157,7 @@ export async function getCustomerOrder(
   authUserId: string,
   reference: string,
 ): Promise<CustomerOrderDetail | undefined> {
-  await releaseExpiredReservations();
+  await releaseExpiredReservations(authUserId, reference);
   const result = await pool.query<{
     id: string;
     reference: string;

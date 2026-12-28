@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { activateInvitation } from "@/server/admin/access";
-import { hashAdminPassword } from "@/server/admin/password";
+import { adminPasswordHint, validNewAdminPassword, hashAdminPassword } from "@/server/admin/password";
 import { findInvitation, invitationDigest } from "@/server/admin/invitations";
 import { enforceAdminMutationRateLimit } from "@/server/admin/service";
 
@@ -18,7 +18,7 @@ export async function acceptInvitation(token: string, form: FormData) {
   if (!invite) return expired;
   await enforceAdminMutationRateLimit(invite.id, "accept-invitation", 10);
   const password = form.get("password");
-  if (typeof password !== "string" || !password.trim()) return "Enter a new password.";
+  if (!validNewAdminPassword(password)) return adminPasswordHint;
   if (password !== form.get("passwordConfirmation")) return "Passwords do not match.";
   const hash = await hashAdminPassword(password);
   if (!await activateInvitation(invite.id, invitationDigest(token), hash)) return expired;

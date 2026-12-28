@@ -1,7 +1,6 @@
 import "server-only";
 
 import { createHash, createHmac, randomBytes } from "node:crypto";
-import type { PoolClient } from "pg";
 
 import { pool } from "@/db";
 import type { CheckoutRequest } from "@/lib/checkout-contract";
@@ -145,53 +144,27 @@ export async function enforceCheckoutRateLimit(clientAddress: string) {
   }
 }
 
-async function expireReservationsInTransaction(client: PoolClient) {
-  const expired = await client.query<{ id: string }>(
-    `UPDATE orders
-        SET status = 'expired', updated_at = now()
-      WHERE status = 'pending_payment'
-        AND reservation_expires_at <= now()
-      RETURNING id`,
+export async function releaseExpiredReservations(authUserId?: string, reference?: string): Promise<number> {
+  const result = await pool.query(
+    `WITH due AS (
+       SELECT o.id FROM orders o WHERE o.status='pending_payment' AND o.reservation_expires_at<=now()
+       AND ($1::uuid IS NULL OR o.customer_id=(SELECT id FROM customers WHERE auth_user_id=$1))
+       AND ($2::text IS NULL OR o.reference=$2)
+       ORDER BY o.reservation_expires_at,o.id
+       LIMIT CASE WHEN $1::uuid IS NULL THEN 50 END FOR UPDATE ${authUserId ? "" : "SKIP LOCKED"}
+     ), expired AS (
+       UPDATE orders o SET status='expired', updated_at=now()
+       FROM due WHERE o.id=due.id RETURNING o.id
+     ), released AS (
+       UPDATE inventory_reservations SET released_at=now(), updated_at=now()
+       WHERE order_id IN (SELECT id FROM expired) AND released_at IS NULL
+     ), failed AS (
+       UPDATE payments SET status='failed', updated_at=now()
+       WHERE order_id IN (SELECT id FROM expired) AND status='pending'
+     ) SELECT id FROM expired`,
+    [authUserId ?? null, reference ?? null],
   );
-
-  const orderIds = expired.rows.map(({ id }) => id);
-  if (orderIds.length === 0) return;
-
-  await client.query(
-    `UPDATE inventory_reservations
-        SET released_at = COALESCE(released_at, now()), updated_at = now()
-      WHERE order_id = ANY($1::uuid[])
-        AND released_at IS NULL`,
-    [orderIds],
-  );
-  await client.query(
-    `UPDATE payments
-        SET status = 'failed', updated_at = now()
-      WHERE order_id = ANY($1::uuid[])
-        AND status = 'pending'`,
-    [orderIds],
-  );
-}
-
-export async function releaseExpiredReservations(): Promise<number> {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    const before = await client.query<{ count: number }>(
-      `SELECT count(*)::int AS count
-         FROM orders
-        WHERE status = 'pending_payment'
-          AND reservation_expires_at <= now()`,
-    );
-    await expireReservationsInTransaction(client);
-    await client.query("COMMIT");
-    return before.rows[0]?.count ?? 0;
-  } catch (error: unknown) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
+  return result.rowCount ?? 0;
 }
 
 export async function createCheckoutOrder(
@@ -214,7 +187,6 @@ export async function createCheckoutOrder(
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    await expireReservationsInTransaction(client);
 
     const customerResult = await client.query<{ id: string }>(
       `INSERT INTO customers (auth_user_id, name, email, created_at, updated_at)
@@ -342,31 +314,18 @@ export async function createCheckoutOrder(
     const orderId = orderResult.rows[0]?.id;
     if (!orderId) throw new Error("Order insert did not return an id");
 
-    for (const item of request.items) {
-      const product = productById.get(item.productId);
-      if (!product) throw new Error("Locked product disappeared");
-      const lineTotalPaise = product.price_paise * item.quantity;
-      await client.query(
-        `INSERT INTO order_items
-          (order_id, product_id, product_name, quantity, unit_price_paise,
-           line_total_paise, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, now(), now())`,
-        [
-          orderId,
-          product.id,
-          product.name,
-          item.quantity,
-          product.price_paise,
-          lineTotalPaise,
-        ],
-      );
-      await client.query(
-        `INSERT INTO inventory_reservations
-          (order_id, product_id, quantity, expires_at, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, now(), now())`,
-        [orderId, product.id, item.quantity, expiresAt],
-      );
-    }
+    const ids = request.items.map(item => item.productId);
+    const quantities = request.items.map(item => item.quantity);
+    await client.query(
+      `WITH lines AS (
+         INSERT INTO order_items (order_id, product_id, product_name, quantity, unit_price_paise, line_total_paise)
+         SELECT $1, p.id, p.name, i.quantity, p.price_paise, p.price_paise * i.quantity
+         FROM unnest($2::uuid[], $3::integer[]) AS i(product_id,quantity) JOIN products p ON p.id=i.product_id
+         RETURNING order_id, product_id, quantity
+       )
+       INSERT INTO inventory_reservations (order_id, product_id, quantity, expires_at)
+       SELECT order_id, product_id, quantity, $4 FROM lines`, [orderId, ids, quantities, expiresAt],
+    );
 
     await client.query(
       `INSERT INTO payments
@@ -404,7 +363,7 @@ export async function getOrderConfirmation(
   confirmationToken: string,
   authUserId: string,
 ): Promise<OrderConfirmation | undefined> {
-  await releaseExpiredReservations();
+  await releaseExpiredReservations(authUserId, reference);
   const orderResult = await pool.query<{
     id: string;
     reference: string;

@@ -1,4 +1,4 @@
-import { hashAdminPassword } from "../src/server/admin/password.ts";
+import { adminPasswordHint, validNewAdminPassword, hashAdminPassword } from "../src/server/admin/password.ts";
 import { stdin, stdout } from "node:process";
 
 import { config } from "dotenv";
@@ -17,7 +17,7 @@ const pool = new pg.Pool({ connectionString: databaseUrl, max: 1 });
 
 async function promptPassword(): Promise<string> {
   if (process.env.ADMIN_BOOTSTRAP_PASSWORD) {
-    return z.string().min(12).parse(process.env.ADMIN_BOOTSTRAP_PASSWORD);
+    return z.string().refine(validNewAdminPassword, adminPasswordHint).parse(process.env.ADMIN_BOOTSTRAP_PASSWORD);
   }
   if (!stdin.isTTY || !stdin.setRawMode) {
     throw new Error("Set ADMIN_BOOTSTRAP_PASSWORD for this one command when no interactive terminal is available.");
@@ -39,7 +39,7 @@ async function promptPassword(): Promise<string> {
     stdin.pause();
     stdout.write("\n");
   }
-  return z.string().min(12).parse(password);
+  return z.string().refine(validNewAdminPassword, adminPasswordHint).parse(password);
 }
 
 try {

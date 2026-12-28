@@ -2,15 +2,9 @@ export function isSameOriginRequest(request: Request): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return false;
 
-  const requestUrl = new URL(request.url);
-  const forwardedHost = request.headers.get("x-forwarded-host");
-  const forwardedProtocol = request.headers.get("x-forwarded-proto");
-  const expectedOrigin = forwardedHost
-    ? `${forwardedProtocol ?? requestUrl.protocol.replace(":", "")}://${forwardedHost}`
-    : requestUrl.origin;
-
   try {
-    return new URL(origin).origin === new URL(expectedOrigin).origin;
+    const expected = process.env.SITE_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : request.url);
+    return new URL(origin).origin === new URL(expected).origin;
   } catch {
     return false;
   }

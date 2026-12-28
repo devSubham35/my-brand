@@ -20,7 +20,10 @@ const healthResponseSchema = z.object({
 const appUrl = process.env.NEON_APP_URL ?? "http://localhost:3000";
 
 async function verifyAppServices(): Promise<void> {
-  const response = await fetch(`${appUrl}/api/neon/health`, {
+  const token = process.env.HEALTH_CHECK_TOKEN;
+  if (!token) throw new Error("Set HEALTH_CHECK_TOKEN to verify downstream services.");
+  const response = await fetch(`${appUrl}/api/neon/health?ready`, {
+    headers: { authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(20_000),
   });
   const payload: unknown = await response.json();

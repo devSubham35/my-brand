@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { trustedClientAddress } from "@/lib/auth/client-address";
 import { z } from "zod";
 
 import {
@@ -7,6 +9,7 @@ import {
 import {
   CheckoutError,
   createCheckoutOrder,
+  releaseExpiredReservations,
   enforceCheckoutRateLimit,
 } from "@/server/checkout/order-service";
 import { CustomerAuthorizationError, requireCustomer } from "@/server/customer/auth";
@@ -15,15 +18,12 @@ export const runtime = "nodejs";
 
 const idempotencyKeySchema = z.uuid();
 
-function getClientAddress(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return request.headers.get("x-real-ip") ?? forwarded ?? "unknown";
-}
-
 export async function POST(request: Request) {
   try {
     const customer = await requireCustomer();
-    await enforceCheckoutRateLimit(getClientAddress(request));
+    await enforceCheckoutRateLimit(`account:${customer.authUserId}`);
+    const address = trustedClientAddress(request.headers);
+    if (address) await enforceCheckoutRateLimit(address);
 
     const idempotencyResult = idempotencyKeySchema.safeParse(
       request.headers.get("idempotency-key"),
@@ -62,6 +62,7 @@ export async function POST(request: Request) {
       idempotencyResult.data,
       customer,
     );
+    after(async () => { await releaseExpiredReservations(); });
     return Response.json(checkoutResponseSchema.parse(order), {
       status: order.idempotent ? 200 : 201,
     });

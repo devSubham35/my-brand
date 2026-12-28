@@ -47,6 +47,7 @@ export type CreateRazorpayOrderInput = {
 };
 
 export interface RazorpayGateway {
+  findOrderByReceipt(receipt: string): Promise<RazorpayOrder | undefined>;
   createOrder(input: CreateRazorpayOrderInput): Promise<RazorpayOrder>;
   fetchPayment(paymentId: string): Promise<RazorpayPayment>;
 }
@@ -64,6 +65,12 @@ export class RazorpaySdkGateway implements RazorpayGateway {
 
   constructor(keyId: string, keySecret: string) {
     this.client = new Razorpay({ key_id: keyId, key_secret: keySecret });
+  }
+
+  async findOrderByReceipt(receipt: string) {
+    const orders = await this.client.orders.all({ receipt, count: 100 });
+    const match = orders.items.find(order => order.receipt === receipt);
+    return match ? razorpayOrderSchema.parse(match) : undefined;
   }
 
   async createOrder(input: CreateRazorpayOrderInput): Promise<RazorpayOrder> {

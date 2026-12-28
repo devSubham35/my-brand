@@ -12,8 +12,9 @@ yarn dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-The Neon service health endpoint is available at
-`http://localhost:3000/api/neon/health` after `neon deploy`.
+`/api/neon/health` reports application liveness. Set a server-only `HEALTH_CHECK_TOKEN` on both the application and the machine running `yarn verify:neon`. The script uses that bearer token with `/api/neon/health?ready` to check Postgres, Managed Auth, storage and functions.
+
+Vercel supplies the client address for IP rate limits. For self-hosted deployments, set `TRUSTED_CLIENT_IP_HEADER` to a single-IP header overwritten by your reverse proxy and restrict origin access to that proxy.
 
 ## Quality checks
 

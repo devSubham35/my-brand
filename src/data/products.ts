@@ -148,13 +148,14 @@ export const getProductBySlug = cache(
   },
 );
 
-export async function getProductsByIds(
-  ids: string[],
-): Promise<ProductCardData[]> {
-  if (ids.length === 0) return [];
+export async function getCartProductsByIds(ids: string[]) {
+  if (!ids.length) return [];
+  return db.select(productSummarySelection).from(products)
+    .where(and(eq(products.active, true), inArray(products.id, ids)));
+}
 
-  return db
-    .select(productCardSelection)
-    .from(products)
+export async function getWishlistProductsByIds(ids: string[]) {
+  if (!ids.length) return [];
+  return db.select({ ...productSummarySelection, galleryImages: productGalleryImages }).from(products)
     .where(and(eq(products.active, true), inArray(products.id, ids)));
 }

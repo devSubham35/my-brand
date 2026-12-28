@@ -1,4 +1,4 @@
-import { getProductsByIds } from "@/data/products";
+import { getWishlistProductsByIds } from "@/data/products";
 import { wishlistProductsRequestSchema } from "@/lib/wishlist-contract";
 
 export async function POST(request: Request): Promise<Response> {
@@ -10,7 +10,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const requestedIds = [...new Set(parsed.data.ids)];
-  const products = await getProductsByIds(requestedIds);
+  const products = await getWishlistProductsByIds(requestedIds);
   const positionById = new Map(requestedIds.map((id, index) => [id, index]));
 
   products.sort(

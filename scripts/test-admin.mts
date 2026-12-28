@@ -15,7 +15,7 @@ if (!databaseUrl || !rateSecret) throw new Error("DATABASE_URL and NEON_AUTH_COO
 const {
   AdminServiceError,
   adjustInventory,
-  archiveProduct,
+  setProductActive,
   getAdminProduct,
   getStoreSettings,
   inventoryAdjustmentSchema,
@@ -114,7 +114,7 @@ async function run() {
     [sessionId,adminId,await adminEmailOtpEnabled()],
   );
   assert.equal(await getAdminIdentityForSession(randomUUID()),null);
-  assert.deepEqual(await getAdminIdentityForSession(sessionId),admin);
+  assert.deepEqual(await getAdminIdentityForSession(sessionId),{ ...admin, name: null });
   await pool.query("UPDATE admins SET active=false WHERE id=$1",[adminId]);
   assert.equal(await getAdminIdentityForSession(sessionId),null);
   await pool.query("UPDATE admins SET active=true WHERE id=$1",[adminId]);
@@ -149,8 +149,8 @@ async function run() {
   results.push("reservation protection and movement history: PASS");
 
   const paid=await createPaidOrder(productId);
-  await updateOrderStatus(admin,paid.orderId,"processing","Packing started");
-  await assert.rejects(updateOrderStatus(admin,paid.orderId,"delivered"), (error:unknown)=>error instanceof AdminServiceError&&error.code==="invalid_transition");
+  await updateOrderStatus(admin,paid.orderId,"confirmed","processing","Packing started");
+  await assert.rejects(updateOrderStatus(admin,paid.orderId,"processing","confirmed"), (error:unknown)=>error instanceof AdminServiceError&&error.code==="invalid_transition");
   const historical=await pool.query<{unit_price_paise:number}>("SELECT unit_price_paise FROM order_items WHERE order_id=$1",[paid.orderId]);
   assert.equal(historical.rows[0]?.unit_price_paise,paid.unitPrice);
   results.push("valid order transition and historical price preservation: PASS");
@@ -166,6 +166,15 @@ async function run() {
   await assert.rejects(initiateRefund(admin,{...refundRequest,idempotencyKey:randomUUID(),amountPaise:paid.unitPrice},fakeRefund),(error:unknown)=>error instanceof AdminServiceError&&error.code==="refund_exceeds_balance");
   results.push("valid, duplicate and excessive refund handling: PASS");
 
+  const uncertain = { ...refundRequest, idempotencyKey: randomUUID(), amountPaise: paid.unitPrice - refundRequest.amountPaise };
+  await assert.rejects(initiateRefund(admin, uncertain, async () => { throw new Error("Provider timeout"); }),
+    (error: unknown) => error instanceof AdminServiceError && error.code === "refund_provider_failed");
+  const reserved = await pool.query("SELECT status,provider_status FROM refunds WHERE payment_id=$1 AND amount_paise=$2", [paid.paymentId, uncertain.amountPaise]);
+  assert.deepEqual(reserved.rows[0], { status: "pending", provider_status: "awaiting_reconciliation" });
+  await assert.rejects(initiateRefund(admin, { ...uncertain, idempotencyKey: randomUUID(), amountPaise: 1 }, fakeRefund),
+    (error: unknown) => error instanceof AdminServiceError && error.code === "refund_exceeds_balance");
+  results.push("ambiguous refund keeps its balance reserved: PASS");
+
   const settings=settingsInputSchema.parse({storeName:"BROS MAKHANA Test",contactInformation:"Test contact",supportEmail:"support@example.com",supportPhone:"9876543210",supportHours:"Monday to Friday, 10 am–6 pm IST",supportInstructions:"Include your order reference.",defaultShippingPaise:5900,freeShippingThresholdPaise:59900,lowStockThreshold:8,announcement:"Test announcement"});
   const orderBefore=await pool.query<{shipping_paise:number}>("SELECT shipping_paise FROM orders WHERE id=$1",[paid.orderId]);
   await updateStoreSettings(admin,settings);
@@ -177,9 +186,9 @@ async function run() {
   assert.equal(orderAfter.rows[0]?.shipping_paise,orderBefore.rows[0]?.shipping_paise);
   results.push("settings validation, persistence and immutable existing order: PASS");
 
-  await archiveProduct(admin,productId);
+  await setProductActive(admin,productId,false);
   assert.equal((await getAdminProduct(productId))?.active,false);
-  assert.ok((await listAuditLogs()).some((entry)=>entry.admin_email===admin.email));
+  assert.ok((await listAuditLogs({ category: "product", action: "product.deactivated", search: admin.email, limit: 1, offset: 0 })).some((entry)=>entry.admin_email===admin.email));
   results.push("product archival and immutable audit record: PASS");
   console.log(results.join("\n"));
 }

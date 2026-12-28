@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createHmac } from "node:crypto";
+import { trustedClientAddress } from "@/lib/auth/client-address";
 import { headers } from "next/headers";
 
 import { pool } from "@/db";
@@ -13,13 +14,15 @@ export async function enforceCustomerAuthRateLimit(
   discriminator: string,
   maximumRequests: number,
 ): Promise<boolean> {
-  const headerStore = await headers();
-  const address =
-    headerStore.get("x-real-ip") ??
-    headerStore.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    "unknown";
+  const address = trustedClientAddress(await headers());
+  const accountAllowed = await incrementBucket(`${action}:account:${discriminator.toLowerCase()}`, maximumRequests);
+  if (!accountAllowed || !address) return accountAllowed;
+  return incrementBucket(`${action}:address:${address}`, maximumRequests * 5);
+}
+
+async function incrementBucket(key: string, maximumRequests: number) {
   const keyHash = createHmac("sha256", getServerEnvironment().NEON_AUTH_COOKIE_SECRET)
-    .update(`customer-auth:${action}:${address}:${discriminator.toLowerCase()}`)
+    .update(`customer-auth:${key}`)
     .digest("hex");
   const result = await pool.query<{ request_count: number }>(
     `INSERT INTO checkout_rate_limits

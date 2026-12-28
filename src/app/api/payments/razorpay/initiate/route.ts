@@ -1,3 +1,4 @@
+import { trustedClientAddress } from "@/lib/auth/client-address";
 import { paymentInitiationRequestSchema } from "@/lib/payment-contract";
 import {
   enforcePaymentRateLimit,
@@ -13,15 +14,12 @@ import { CustomerAuthorizationError, requireCustomer } from "@/server/customer/a
 
 export const runtime = "nodejs";
 
-function getClientAddress(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return request.headers.get("x-real-ip") ?? forwarded ?? "unknown";
-}
-
 export async function POST(request: Request) {
   try {
     const customer = await requireCustomer();
-    await enforcePaymentRateLimit(getClientAddress(request), "initiate", 10);
+    await enforcePaymentRateLimit(`account:${customer.authUserId}`, "initiate", 10);
+    const address = trustedClientAddress(request.headers);
+    if (address) await enforcePaymentRateLimit(address, "initiate", 10);
     let body: unknown;
     try {
       body = await request.json();

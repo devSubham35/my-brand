@@ -1,9 +1,6 @@
 import { sql } from "drizzle-orm";
 
-import { db } from "@/db";
-import { auth } from "@/lib/auth/server";
 import { getHelloFunctionUrl } from "@/lib/neon-function";
-import { productFiles } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -13,11 +10,13 @@ type ServiceCheck = {
 };
 
 async function checkPostgres(): Promise<ServiceCheck> {
+  const { db } = await import("@/db");
   await db.execute(sql`select 1 as connected`);
   return { ok: true, detail: "Pooled Postgres query completed" };
 }
 
 async function checkAuth(): Promise<ServiceCheck> {
+  const { auth } = await import("@/lib/auth/server");
   const result = await auth.getSession();
 
   return {
@@ -29,6 +28,7 @@ async function checkAuth(): Promise<ServiceCheck> {
 }
 
 async function checkStorage(): Promise<ServiceCheck> {
+  const { productFiles } = await import("@/lib/storage");
   await productFiles.exists("health/nonexistent-probe.txt");
   return { ok: true, detail: "Private uploads bucket reachable" };
 }
@@ -69,7 +69,12 @@ async function runCheck(
   }
 }
 
-export async function GET(): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
+  if (!new URL(request.url).searchParams.has("ready")) return Response.json({ ok: true });
+  const token = process.env.HEALTH_CHECK_TOKEN;
+  if (!token || request.headers.get("authorization") !== `Bearer ${token}`) {
+    return new Response(null, { status: 404 });
+  }
   const [postgres, authService, storage, functions] = await Promise.all([
     runCheck(checkPostgres, "Postgres check failed"),
     runCheck(checkAuth, "Managed Auth check failed"),

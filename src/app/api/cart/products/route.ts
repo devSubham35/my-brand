@@ -1,5 +1,5 @@
 import { cartProductsRequestSchema } from "@/lib/cart-contract";
-import { getProductsByIds } from "@/data/products";
+import { getCartProductsByIds } from "@/data/products";
 import { pool } from "@/db";
 import {
   FREE_SHIPPING_THRESHOLD_PAISE,
@@ -18,7 +18,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const [products, settings] = await Promise.all([
-    getProductsByIds([...new Set(parsed.data.ids)]),
+    getCartProductsByIds([...new Set(parsed.data.ids)]),
     pool.query<{
       default_shipping_paise: number;
       free_shipping_threshold_paise: number;

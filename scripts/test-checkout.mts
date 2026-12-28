@@ -128,7 +128,14 @@ function stringValue(record: JsonRecord, key: string): string {
   return value;
 }
 
+async function clearFixtureCheckoutLimit() {
+  if (!authUserId) return;
+  const hash = createHmac("sha256", rateLimitSecret).update(`checkout-rate:account:${authUserId}`).digest("hex");
+  await pool.query("DELETE FROM checkout_rate_limits WHERE key_hash=$1", [hash]);
+}
+
 async function cleanup() {
+  await clearFixtureCheckoutLimit();
   const orderIdsResult = await pool.query<{ id: string }>(
     `SELECT DISTINCT oi.order_id AS id
        FROM order_items oi
@@ -276,6 +283,7 @@ async function run() {
   assert.equal(duplicateCount.rows[0]?.count, 1);
   results.push("duplicate checkout/idempotency: PASS");
 
+  await clearFixtureCheckoutLimit();
   const concurrentProduct = await createProduct(1);
   const concurrent = await Promise.all([
     checkout(concurrentProduct, 1),
@@ -301,7 +309,7 @@ async function run() {
   );
   const afterExpiry = await checkout(expiryProduct, 1);
   assert.equal(afterExpiry.response.status, 201);
-  const expiredDb = await pool.query<{
+  const readExpiry = () => pool.query<{
     status: string;
     payment_status: string;
     released: boolean;
@@ -313,6 +321,12 @@ async function run() {
       WHERE o.reference = $1`,
     [expiringReference],
   );
+  let expiredDb = await readExpiry();
+  const deadline = Date.now() + 5000;
+  while (expiredDb.rows[0]?.status === "pending_payment" && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expiredDb = await readExpiry();
+  }
   assert.deepEqual(expiredDb.rows[0], {
     status: "expired",
     payment_status: "failed",

@@ -30,6 +30,7 @@ const {
 } = await import("../src/server/payments/payment-service.ts");
 const { POST: webhookRoute } = await import("../src/app/api/webhooks/razorpay/route.ts");
 type RazorpayGateway = import("../src/server/payments/razorpay-client.ts").RazorpayGateway;
+type RazorpayOrder = import("../src/server/payments/razorpay-client.ts").RazorpayOrder;
 type RazorpayPayment = import("../src/server/payments/razorpay-client.ts").RazorpayPayment;
 type CreateRazorpayOrderInput = import("../src/server/payments/razorpay-client.ts").CreateRazorpayOrderInput;
 
@@ -49,14 +50,20 @@ class FakeRazorpayGateway implements RazorpayGateway {
   createCount = 0;
   readonly payments = new Map<string, RazorpayPayment>();
 
+  private readonly orders = new Map<string, RazorpayOrder>();
+
+  async findOrderByReceipt(receipt: string) { return this.orders.get(receipt); }
+
   async createOrder(input: CreateRazorpayOrderInput) {
     this.createCount += 1;
-    return {
+    const order: RazorpayOrder = {
       id: `order_${randomUUID().replaceAll("-", "")}`,
       amount: input.amount,
       currency: "INR" as const,
       status: "created",
     };
+    this.orders.set(input.receipt, order);
+    return order;
   }
 
   async fetchPayment(paymentId: string): Promise<RazorpayPayment> {
@@ -281,6 +288,24 @@ async function run() {
   assert.equal(repeatedInit.razorpayOrderId, successInit.razorpayOrderId);
   assert.equal(successGateway.createCount, 1);
   results.push("duplicate payment initiation reuses Razorpay order: PASS");
+  const interrupted = await createFixture();
+  const interruptedGateway = new FakeRazorpayGateway();
+  const originalCreate = interruptedGateway.createOrder.bind(interruptedGateway);
+  interruptedGateway.createOrder = async input => {
+    // A second connection must be able to acquire both locks while the gateway is running.
+    await pool.query("SELECT p.id FROM payments p JOIN orders o ON o.id=p.order_id WHERE p.id=$1 FOR UPDATE OF p,o NOWAIT", [interrupted.paymentId]);
+    await assert.rejects(initialize(interrupted, interruptedGateway),
+      (error: unknown) => error instanceof PaymentError && error.code === "payment_initializing");
+    await originalCreate(input);
+    throw new Error("Simulated response loss");
+  };
+  await assert.rejects(initialize(interrupted, interruptedGateway), /Simulated response loss/);
+  await pool.query("UPDATE payments SET updated_at=now()-interval '2 minutes' WHERE id=$1", [interrupted.paymentId]);
+  const recovered = await initialize(interrupted, interruptedGateway);
+  assert.equal(recovered.razorpayOrderId, (await interruptedGateway.findOrderByReceipt(interrupted.reference))?.id);
+  assert.equal(interruptedGateway.createCount, 1);
+  results.push("concurrent initiation and receipt recovery without network-time database locks: PASS");
+
   const callbackPaymentId = `pay_${randomUUID().replaceAll("-", "")}`;
   successGateway.payments.set(
     callbackPaymentId,
@@ -528,6 +553,19 @@ async function run() {
   assert.equal(refundState.refunded_amount_paise, refund.amountPaise);
   assert.equal(refundState.provider_status, "refunded");
   results.push("refund created/processed webhook lifecycle: PASS");
+
+  const delayedRefund = await createFixture();
+  const delayedGateway = new FakeRazorpayGateway();
+  const delayedOrder = await initialize(delayedRefund, delayedGateway);
+  const delayedPaymentId = `pay_${randomUUID().replaceAll("-", "")}`;
+  await sendWebhook(`${prefix}-late-capture`, paymentWebhook("payment.captured", {
+    id: delayedPaymentId, orderId: delayedOrder.razorpayOrderId, amount: delayedRefund.amountPaise,
+  }));
+  const entity = { ...refundPayload.payload.refund.entity, id: `rfnd_${randomUUID()}`, payment_id: delayedPaymentId, amount: 1000 };
+  await sendWebhook(`${prefix}-late-processed`, { event: "refund.processed", payload: { refund: { entity: { ...entity, status: "processed" } } } });
+  await sendWebhook(`${prefix}-late-created`, { event: "refund.created", payload: { refund: { entity } } });
+  assert.equal((await paymentState(delayedRefund)).provider_status, "partially_refunded");
+  results.push("late refund.created preserves processed state: PASS");
 
   const rollbackOwner = await createFixture();
   const rollbackOwnerPaymentId = `pay_${randomUUID().replaceAll("-", "")}`;

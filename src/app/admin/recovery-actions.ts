@@ -1,7 +1,7 @@
 "use server";
 
 import { activeAdmin, codeDigest, issueAdminCode } from "@/server/admin/challenge";
-import { hashAdminPassword } from "@/server/admin/password";
+import { adminPasswordHint, validNewAdminPassword, hashAdminPassword } from "@/server/admin/password";
 import { forgotPasswordSchema } from "@/lib/auth/customer-contract";
 import { resetPasswordWithCode } from "@/server/admin/access";
 import { resetCodeValid, reserveResetEmail, resetWaitSeconds } from "@/server/admin/recovery";
@@ -53,7 +53,7 @@ export async function resetAdminPassword(form: FormData): Promise<Result> {
   const otp = form.get("otp");
   if (typeof otp !== "string" || !/^\d{6}$/.test(otp)) return invalid;
   const password = form.get("password");
-  if (typeof password !== "string" || !password.trim()) return { error: "Enter a new password." };
+  if (!validNewAdminPassword(password)) return { error: adminPasswordHint };
   if (password !== form.get("passwordConfirmation")) return { error: "Passwords do not match." };
   try {
     await enforceAdminMutationRateLimit(email, "reset-verify", 6);

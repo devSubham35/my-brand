@@ -1,5 +1,11 @@
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 
+export const adminPasswordHint = "Use at least 12 characters for the admin password.";
+
+export function validNewAdminPassword(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length >= 12;
+}
+
 function derive(password: string, salt: string) {
   return new Promise<Buffer>((resolve, reject) => {
     scrypt(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 },

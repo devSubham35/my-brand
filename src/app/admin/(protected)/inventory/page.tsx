@@ -20,7 +20,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   const pageSize = listPageSize(query.pageSize);
   const search = listSearch(query.q);
   const history = query.view === "history" || (!query.view && page > 1);
-  const items = history ? [] : await listInventory(search);
+  const items = history ? [] : await listInventory(search, pageSize, (page - 1) * pageSize);
   const movements = history ? await listInventoryMovements(pageSize, (page - 1) * pageSize, search) : [];
 
   return <>
@@ -52,7 +52,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           previousQuantity: movement.previous_quantity, newQuantity: movement.new_quantity, reason: movement.reason,
           adminEmail: movement.admin_email, createdAt: movement.created_at.toISOString(),
         }))} />
-        <ListPagination page={page} pageSize={pageSize} total={movements[0]?.total_count ?? 0} />
+        <ListPagination view="history" page={page} pageSize={pageSize} total={movements[0]?.total_count ?? 0} />
       </div> : (
         <table className="w-full text-left text-sm">
           <caption className="sr-only">Current product stock, lowest available quantity first</caption>
@@ -79,6 +79,8 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           </tbody>
         </table>
       )}
+      {!history && (page > 1 || (items[0]?.total_count ?? 0) > pageSize) &&
+        <ListPagination view="stock" page={page} pageSize={pageSize} total={items[0]?.total_count ?? 0} />}
     </section>
   </>;
 }

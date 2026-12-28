@@ -26,7 +26,7 @@ const paymentEntitySchema = z.object({
 
 const webhookPayloadSchema = z.discriminatedUnion("event", [
   z.object({
-    event: z.literal("refund.created"),
+    event: z.enum(["refund.created", "refund.failed"]),
     payload: z.object({
       refund: z.object({
         entity: z.object({
@@ -77,6 +77,8 @@ type PaymentOrderRow = {
   amount_paise: number;
   razorpay_order_id: string | null;
   razorpay_payment_id: string | null;
+  provider_status: string | null;
+  creation_busy: boolean;
 };
 
 export class PaymentError extends Error {
@@ -170,7 +172,8 @@ async function selectPaymentOrder(
             o.customer_name, o.customer_email, o.customer_phone,
             o.status AS order_status, o.reservation_expires_at,
             o.total_paise, p.status AS payment_status, p.amount_paise,
-            p.razorpay_order_id, p.razorpay_payment_id
+            p.razorpay_order_id, p.razorpay_payment_id, p.provider_status,
+            (p.provider_status='order_creating' AND p.updated_at > now() - interval '1 minute') AS creation_busy
        FROM orders o
        JOIN payments p ON p.order_id = o.id
       WHERE ${clause === "reference" ? "o.reference" : "p.razorpay_order_id"} = $1
@@ -212,16 +215,11 @@ export async function initiateRazorpayPayment(
   keyId: string,
 ): Promise<PaymentInitiationResponse> {
   const client = await pool.connect();
-  let committed = false;
+  let row: PaymentOrderRow | undefined;
+  let expired = false;
   try {
     await client.query("BEGIN");
-    const row = await selectPaymentOrder(
-      client,
-      "reference",
-      orderReference,
-      sha256(confirmationToken),
-      true,
-    );
+    row = await selectPaymentOrder(client, "reference", orderReference, sha256(confirmationToken), true);
     if (!row) throw new PaymentError("order_not_found", "Order not found.", 404);
 
     if (
@@ -229,15 +227,8 @@ export async function initiateRazorpayPayment(
       row.reservation_expires_at.getTime() <= Date.now()
     ) {
       await expirePaymentOrder(client, row);
-      await client.query("COMMIT");
-      committed = true;
-      throw new PaymentError(
-        "reservation_expired",
-        "The stock reservation has expired. No payment was started.",
-        409,
-      );
-    }
-    if (row.order_status !== "pending_payment") {
+      expired = true;
+    } else if (row.order_status !== "pending_payment") {
       throw new PaymentError(
         "order_not_payable",
         `This order cannot be paid because it is ${row.order_status}.`,
@@ -245,50 +236,48 @@ export async function initiateRazorpayPayment(
       );
     }
 
-    let razorpayOrderId = row.razorpay_order_id;
-    if (!razorpayOrderId) {
-      const providerOrder = await gateway.createOrder({
-        amount: row.amount_paise,
-        receipt: row.reference,
-        notes: { order_reference: row.reference },
-      });
-      if (providerOrder.amount !== row.amount_paise || providerOrder.currency !== "INR") {
-        throw new PaymentError(
-          "provider_order_mismatch",
-          "Razorpay returned an order with mismatched payment details.",
-          502,
-        );
-      }
-      razorpayOrderId = providerOrder.id;
-      await client.query(
-        `UPDATE payments
-            SET razorpay_order_id = $1, provider_status = $2,
-                currency = 'INR', updated_at = now()
-          WHERE id = $3`,
-        [providerOrder.id, providerOrder.status, row.payment_id],
-      );
+    if (!expired && !row.razorpay_order_id) {
+      if (row.creation_busy) throw new PaymentError("payment_initializing", "Payment is being prepared. Please retry shortly.", 409);
+      await client.query("UPDATE payments SET provider_status='order_creating', updated_at=now() WHERE id=$1", [row.payment_id]);
     }
-
     await client.query("COMMIT");
-    committed = true;
-    return {
-      keyId,
-      razorpayOrderId,
-      orderReference: row.reference,
-      amountPaise: row.amount_paise,
-      currency: "INR",
-      customer: {
-        name: row.customer_name,
-        email: row.customer_email,
-        contact: `+91${row.customer_phone}`,
-      },
-    };
-  } catch (error: unknown) {
-    if (!committed) await client.query("ROLLBACK");
+  } catch (error) {
+    await client.query("ROLLBACK");
     throw error;
   } finally {
     client.release();
   }
+
+  if (expired) {
+    throw new PaymentError("reservation_expired", "The stock reservation has expired. No payment was started.", 409);
+  }
+  let razorpayOrderId = row.razorpay_order_id;
+  if (!razorpayOrderId) {
+    // A previous process may have stopped after Razorpay accepted the receipt.
+    // Recover that order before creating another; Razorpay requires unique receipts.
+    const recovered = row.provider_status === "order_creating"
+      ? await gateway.findOrderByReceipt(row.reference)
+      : undefined;
+    const provider = recovered ?? await gateway.createOrder({
+      amount: row.amount_paise, receipt: row.reference, notes: { order_reference: row.reference },
+    });
+    if (provider.amount !== row.amount_paise || provider.currency !== "INR") {
+      throw new PaymentError("provider_order_mismatch", "Razorpay returned mismatched payment details.", 502);
+    }
+    const linked = await pool.query(
+      `UPDATE payments p SET razorpay_order_id=$1, provider_status=$2, updated_at=now()
+       FROM orders o WHERE p.id=$3 AND o.id=p.order_id AND o.status='pending_payment'
+       AND o.reservation_expires_at>now() AND p.status='pending'
+       AND (p.razorpay_order_id IS NULL OR p.razorpay_order_id=$1)`,
+      [provider.id, provider.status, row.payment_id],
+    );
+    if (!linked.rowCount) throw new PaymentError("order_not_payable", "This order is no longer payable.", 409);
+    razorpayOrderId = provider.id;
+  }
+  return {
+    keyId, razorpayOrderId, orderReference: row.reference, amountPaise: row.amount_paise, currency: "INR",
+    customer: { name: row.customer_name, email: row.customer_email, contact: `+91${row.customer_phone}` },
+  };
 }
 
 type CapturedOutcome = PaymentVerificationResponse;
@@ -505,14 +494,8 @@ export async function processVerifiedRazorpayWebhook(
   payload: unknown,
 ): Promise<{ duplicate: boolean; status: string }> {
   const parsed = webhookPayloadSchema.parse(payload);
-  const isRefundEvent =
-    parsed.event === "refund.created" || parsed.event === "refund.processed";
-  const paymentEntity =
-    isRefundEvent
-      ? undefined
-      : parsed.payload.payment.entity;
-  const refundEntity =
-    isRefundEvent ? parsed.payload.refund.entity : undefined;
+  const paymentEntity = "payment" in parsed.payload ? parsed.payload.payment.entity : undefined;
+  const refundEntity = "refund" in parsed.payload ? parsed.payload.refund.entity : undefined;
   const razorpayPaymentId = paymentEntity?.id ?? refundEntity?.payment_id;
   const razorpayOrderId = paymentEntity?.order_id ?? undefined;
   const client = await pool.connect();
@@ -575,30 +558,35 @@ export async function processVerifiedRazorpayWebhook(
         processingStatus = "ignored";
         processingMessage = "payment_not_pending_or_unknown";
       }
-    } else if (parsed.event === "refund.created" && refundEntity) {
-      const result = await client.query(
-        `UPDATE payments
-            SET provider_status = 'refund_pending', updated_at = now()
-          WHERE razorpay_payment_id = $1
-            AND status IN ('paid', 'refunded')`,
-        [refundEntity.payment_id],
+    } else if ((parsed.event === "refund.created" || parsed.event === "refund.failed") && refundEntity) {
+      // Serialize events for the same payment, even when the refund originated outside this app.
+      const payment = await client.query<{ id: string }>(
+        "SELECT id FROM payments WHERE razorpay_payment_id=$1 FOR UPDATE", [refundEntity.payment_id],
       );
-      if (result.rowCount === 0) {
+      const terminal = await client.query(
+        `SELECT 1 FROM razorpay_webhook_events WHERE razorpay_refund_id=$1 AND event_id<>$2
+         AND event_type IN ('refund.processed','refund.failed') AND processing_status='processed'`,
+        [refundEntity.id, eventId],
+      );
+      if (!payment.rowCount || terminal.rowCount) {
         processingStatus = "ignored";
-        processingMessage = "payment_not_found";
+        processingMessage = "unknown_payment_or_terminal_refund";
+      } else {
+        const failed = parsed.event === "refund.failed";
+        const localId = z.uuid().safeParse(refundEntity.notes?.application_refund_id);
+        await client.query(
+          `UPDATE refunds SET razorpay_refund_id=$1, status=$2::refund_status, provider_status=$3,
+           failed_at=CASE WHEN $2='failed' THEN now() ELSE failed_at END, updated_at=now()
+           WHERE payment_id=$4 AND status='pending' AND amount_paise=$5
+           AND (razorpay_refund_id=$1 OR (razorpay_refund_id IS NULL AND id=$6))`,
+          [refundEntity.id, failed ? "failed" : "pending", refundEntity.status, payment.rows[0].id,
+            refundEntity.amount, localId.success ? localId.data : null],
+        );
+        await client.query(
+          "UPDATE payments SET provider_status=$1,updated_at=now() WHERE id=$2 AND status='paid'",
+          [failed ? "refund_failed" : "refund_pending", payment.rows[0].id],
+        );
       }
-      const applicationRefundId = refundEntity.notes?.application_refund_id;
-      await client.query(
-        `UPDATE refunds SET razorpay_refund_id=$1,status='pending',provider_status=$2,updated_at=now()
-          WHERE razorpay_refund_id=$1 OR ($3::uuid IS NOT NULL AND id=$3::uuid)`,
-        [
-          refundEntity.id,
-          refundEntity.status,
-          typeof applicationRefundId === "string" && /^[0-9a-f-]{36}$/i.test(applicationRefundId)
-            ? applicationRefundId
-            : null,
-        ],
-      );
     } else if (parsed.event === "refund.processed" && refundEntity) {
       const result = await client.query(
         `UPDATE payments
@@ -616,17 +604,18 @@ export async function processVerifiedRazorpayWebhook(
         processingStatus = "ignored";
         processingMessage = "payment_not_found";
       }
-      const applicationRefundId = refundEntity.notes?.application_refund_id;
+      const applicationRefundId = z.uuid().safeParse(refundEntity.notes?.application_refund_id);
       await client.query(
         `UPDATE refunds SET razorpay_refund_id=$1,status='processed',provider_status=$2,
                 processed_at=COALESCE(processed_at,now()),updated_at=now()
-          WHERE razorpay_refund_id=$1 OR ($3::uuid IS NOT NULL AND id=$3::uuid)`,
+          WHERE payment_id=(SELECT id FROM payments WHERE razorpay_payment_id=$4)
+            AND amount_paise=$5 AND (razorpay_refund_id=$1 OR (razorpay_refund_id IS NULL AND id=$3::uuid))`,
         [
           refundEntity.id,
           refundEntity.status,
-          typeof applicationRefundId === "string" && /^[0-9a-f-]{36}$/i.test(applicationRefundId)
-            ? applicationRefundId
-            : null,
+          applicationRefundId.success ? applicationRefundId.data : null,
+          refundEntity.payment_id,
+          refundEntity.amount,
         ],
       );
     } else {

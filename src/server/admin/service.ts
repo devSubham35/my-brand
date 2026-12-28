@@ -174,20 +174,20 @@ export async function getDashboard(rangeDays: 1 | 7 | 30 | 90 | null) {
        SELECT * FROM payment_totals CROSS JOIN order_totals CROSS JOIN product_totals CROSS JOIN settings`,
     ),
     pool.query<{ day: string; revenue_paise: number; order_count: number }>(
-      `SELECT to_char(days.day, 'YYYY-MM-DD') AS day,
-              COALESCE(sum(p.amount_paise - p.refunded_amount_paise) FILTER (WHERE p.status IN ('paid','refunded')), 0)::int AS revenue_paise,
-              count(DISTINCT o.id)::int AS order_count
-         FROM generate_series(
-           CASE
-             WHEN $1::int IS NULL THEN COALESCE((SELECT min(created_at)::date FROM orders), CURRENT_DATE)
-             ELSE CURRENT_DATE - ($1::int - 1)
-           END,
-           CURRENT_DATE,
-           interval '1 day'
-         ) AS days(day)
-         LEFT JOIN orders o ON o.created_at >= days.day AND o.created_at < days.day + interval '1 day'
-         LEFT JOIN payments p ON p.order_id = o.id
-        GROUP BY days.day ORDER BY days.day`,
+      `WITH bounds AS (
+         SELECT CASE WHEN $1::int IS NULL THEN COALESCE((SELECT min(created_at)::date FROM orders), CURRENT_DATE)
+                     ELSE CURRENT_DATE - ($1::int - 1) END AS first_day
+       ), daily AS (
+         SELECT o.created_at::date AS day, count(*)::int AS order_count,
+                sum(p.amount_paise - p.refunded_amount_paise) FILTER (WHERE p.status IN ('paid','refunded')) AS revenue_paise
+         FROM orders o LEFT JOIN payments p ON p.order_id=o.id
+         WHERE o.created_at >= (SELECT first_day FROM bounds) AND o.created_at < CURRENT_DATE + 1
+         GROUP BY o.created_at::date
+       )
+       SELECT to_char(days.day, 'YYYY-MM-DD') AS day, COALESCE(daily.revenue_paise, 0)::int AS revenue_paise,
+              COALESCE(daily.order_count, 0) AS order_count
+       FROM bounds CROSS JOIN LATERAL generate_series(bounds.first_day, CURRENT_DATE, interval '1 day') days(day)
+       LEFT JOIN daily ON daily.day=days.day::date ORDER BY days.day`,
       [rangeDays],
     ),
     pool.query<{
@@ -436,10 +436,10 @@ export async function adjustInventory(
   } finally { client.release(); }
 }
 
-export async function listInventory(search = "") {
+export async function listInventory(search = "", limit = adminPageSize, offset = 0) {
   return (await pool.query<{
     id: string; name: string; sku: string | null; stock_quantity: number;
-    reserved_quantity: number; available_quantity: number; updated_at: Date;
+    reserved_quantity: number; available_quantity: number; updated_at: Date; total_count: number;
     low_stock_threshold: number;
   }>(
     `WITH settings AS (SELECT COALESCE((SELECT low_stock_threshold FROM store_settings WHERE id='default'),10) AS threshold),
@@ -447,13 +447,13 @@ export async function listInventory(search = "") {
         SELECT product_id, sum(quantity)::int AS quantity FROM inventory_reservations
          WHERE released_at IS NULL AND consumed_at IS NULL AND expires_at > now() GROUP BY product_id
       )
-     SELECT p.id,p.name,p.sku,p.stock_quantity,COALESCE(r.quantity,0)::int AS reserved_quantity,
+     SELECT count(*) OVER()::int AS total_count,p.id,p.name,p.sku,p.stock_quantity,COALESCE(r.quantity,0)::int AS reserved_quantity,
             (p.stock_quantity-COALESCE(r.quantity,0))::int AS available_quantity,
             p.updated_at,s.threshold AS low_stock_threshold
        FROM products p CROSS JOIN settings s LEFT JOIN reserved r ON r.product_id=p.id
       WHERE ($1='%%' OR p.name ILIKE $1 OR COALESCE(p.sku,'') ILIKE $1)
-      ORDER BY available_quantity, p.name`,
-    [`%${search.trim()}%`],
+      ORDER BY available_quantity, p.name, p.id LIMIT $2 OFFSET $3`,
+    [`%${search.trim()}%`, limit, offset],
   )).rows;
 }
 
