@@ -29,6 +29,9 @@ export function CopyableText({ value, label = "Copy value", displayValue, inline
   inline?: boolean;
 }) {
   const { copy, message, copied } = useCopyFeedback();
+  const trimmed = value.trim();
+  if (!trimmed || trimmed === "—") return <span>—</span>;
+
   if (inline) {
     return (
       <span className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1">

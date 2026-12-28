@@ -7,11 +7,9 @@ import { getCustomerOrder } from "@/server/customer/account-service";
 
 export async function OrderDetails({
   reference,
-  returnTo,
   authUserId,
 }: {
   reference?: string;
-  returnTo: string;
   authUserId: string;
 }) {
   if (typeof reference !== "string" || !reference) return null;
@@ -19,7 +17,7 @@ export async function OrderDetails({
   if (!order) notFound();
 
   return (
-    <OrderDrawer key={order.reference} reference={order.reference} returnTo={returnTo}>
+    <OrderDrawer key={order.reference} reference={order.reference}>
       <OrderTracking status={order.status} paymentStatus={order.paymentStatus} showPlaybackControl={false} />
       <section className="rounded-2xl border border-primary/10 bg-card p-5">
         <h2 className="text-xl font-black text-primary">Items</h2>

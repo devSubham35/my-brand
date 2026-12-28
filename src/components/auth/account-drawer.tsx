@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { withoutDrawerParams } from "@/lib/drawer-url";
 import { safeCustomerRedirect } from "@/lib/auth/safe-redirect";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { NotificationDot, useAccountNotifications } from "@/components/account/account-notifications";
@@ -51,9 +52,7 @@ export function AccountDrawer({ view, setView, user, refreshSession, openWishlis
   function close() {
     setView(null);
     if (!linkedView) return;
-    const url = new URL(window.location.href);
-    for (const key of ["auth", "next", "error", "oauthError"]) url.searchParams.delete(key);
-    window.history.replaceState(null, "", url);
+    window.history.replaceState(null, "", withoutDrawerParams(window.location.href, "auth", "next", "error", "oauthError"));
   }
 
   const name = user?.name.trim() || "Bro";
@@ -119,9 +118,7 @@ export function AccountDrawer({ view, setView, user, refreshSession, openWishlis
       <WelcomeDialog kind={welcome} name={user?.name} onDismiss={() => {
         setGreeting(null);
         if (callback) {
-          const url = new URL(window.location.href);
-          url.searchParams.delete("welcome");
-          window.history.replaceState(null, "", url);
+          window.history.replaceState(null, "", withoutDrawerParams(window.location.href, "welcome"));
         }
       }} />
     )}

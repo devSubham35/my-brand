@@ -253,7 +253,7 @@ const paymentColumns: DataTableColumn<AdminPaymentRow>[] = [
   { id: "method", header: "Method", sortValue: (payment) => payment.paymentMethod, className: "capitalize", cell: (payment) => payment.paymentMethod },
   { id: "amount", header: "Amount", sortValue: (payment) => payment.amountPaise, cell: (payment) => `${formatPrice(payment.amountPaise)} ${payment.currency}` },
   { id: "refunded", header: "Refunded", sortValue: (payment) => payment.refundedAmountPaise, cell: (payment) => formatPrice(payment.refundedAmountPaise) },
-  { id: "status", header: "Status", sortValue: (payment) => payment.status, cell: (payment) => <><StatusChip value={payment.status} />{payment.requiresReview && <small className="mt-1 block font-bold text-red-700">Review: {payment.reviewReason}</small>}</> },
+  { id: "status", header: "Status", sortValue: (payment) => payment.status, cell: (payment) => <><OrderStatus value={payment.status} />{payment.requiresReview && <small className="mt-1 block font-bold text-red-700">Review: {payment.reviewReason}</small>}</> },
   { id: "verification", header: "Verification", cell: (payment) => payment.signatureVerifiedAt ? new Date(payment.signatureVerifiedAt).toLocaleString("en-IN") : "Webhook/provider" },
   { id: "created", header: "Created", cell: (payment) => new Date(payment.createdAt).toLocaleString("en-IN") },
 ];

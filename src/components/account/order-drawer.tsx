@@ -1,5 +1,6 @@
 "use client";
 
+import { withoutDrawerParams } from "@/lib/drawer-url";
 import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -8,11 +9,9 @@ import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui
 
 export function OrderDrawer({
   reference,
-  returnTo,
   children,
 }: {
   reference: string;
-  returnTo: string;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -22,7 +21,7 @@ export function OrderDrawer({
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (!next) router.replace(returnTo, { scroll: false });
+        if (!next) router.replace(withoutDrawerParams(window.location.href, "order"), { scroll: false });
       }}
     >
       <DialogContent

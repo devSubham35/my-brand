@@ -26,7 +26,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   ]);
   return (
     <div className="account-overview">
-      <OrderDetails reference={order} returnTo="/account" authUserId={customer.authUserId} />
+      <OrderDetails reference={order} authUserId={customer.authUserId} />
       <header className="account-welcome">
         <div>
           <p className="flex items-center gap-1.5 text-xs font-black tracking-widest uppercase"><Zap size={16} fill="currentColor" /> Crunch crew</p>

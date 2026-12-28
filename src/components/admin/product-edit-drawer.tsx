@@ -1,31 +1,31 @@
 "use client";
 
 import { ArrowLeft } from "lucide-react";
-import { productListHref } from "@/lib/admin-list";
-import { useRouter, useSearchParams } from "next/navigation";
+import { withoutDrawerParams } from "@/lib/drawer-url";
+import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 export function ProductEditDrawer({
   children,
   title = "Edit Product",
   description = "Edit product information, status and images.",
   actionsId = "product-edit-actions",
-  closeHref,
 }: {
   children: React.ReactNode;
   title?: string;
   description?: string;
   actionsId?: string;
-  closeHref?: string;
 }) {
   const router = useRouter();
-  const params = useSearchParams();
-  const back = closeHref ?? productListHref(params);
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) router.replace(back); }}>
+    <Dialog open onOpenChange={(open) => {
+      if (open) return;
+      const href = withoutDrawerParams(window.location.href, "edit", "create", "error", "saved");
+      router.replace(href, { scroll: false });
+    }}>
       <DialogContent
         showCloseButton={false}
         aria-describedby="product-edit-drawer-description"
@@ -33,9 +33,11 @@ export function ProductEditDrawer({
       >
         <header className="flex min-h-18 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-primary/10 bg-background/95 px-4 py-3 backdrop-blur sm:px-6">
           <div className="flex items-center gap-2">
-            <Button type="button" variant="ghost" size="icon" className="-ml-2 shrink-0" onClick={() => router.replace(back)} aria-label="Back to products">
-              <ArrowLeft className="size-5" aria-hidden />
-            </Button>
+            <DialogClose asChild>
+              <Button type="button" variant="ghost" size="icon" className="-ml-2 shrink-0" aria-label="Back to products">
+                <ArrowLeft className="size-5" aria-hidden />
+              </Button>
+            </DialogClose>
             <DialogTitle className="font-display text-2xl uppercase tracking-[-0.04em] text-primary sm:text-3xl">{title}</DialogTitle>
             <DialogDescription id="product-edit-drawer-description" className="sr-only">{description}</DialogDescription>
           </div>

@@ -29,7 +29,7 @@ export default async function CustomerOrdersPage({ searchParams }: { searchParam
   if (page > 1 && !orders.length) redirect(url + search(1));
   return (
     <div className="account-history">
-      <OrderDetails reference={query.order} returnTo={url + search()} authUserId={customer.authUserId} />
+      <OrderDetails reference={query.order} authUserId={customer.authUserId} />
       <header className="crew-banner delivery-banner">
         <p><PackageCheck /> Snack tracker</p>
         <h1>My orders</h1>

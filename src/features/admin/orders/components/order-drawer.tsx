@@ -1,22 +1,21 @@
 "use client";
 
 import { ArrowLeft } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 import { CopyableText } from "@/components/common/copyable-text";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { orderListHref } from "@/lib/admin-list";
+import { withoutDrawerParams } from "@/lib/drawer-url";
 
 export function OrderDrawer({ reference, email, children }: { reference?: string; email?: string; children: React.ReactNode }) {
   const router = useRouter();
-  const params = useSearchParams();
 
   return (
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open) router.replace(orderListHref(params), { scroll: false });
+        if (!open) router.replace(withoutDrawerParams(window.location.href, "order", "saved", "error"), { scroll: false });
       }}
     >
       <DialogContent
