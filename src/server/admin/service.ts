@@ -124,34 +124,54 @@ export async function enforceAdminMutationRateLimit(
   }
 }
 
-export async function getDashboard(rangeDays: 7 | 30 | 90 | null) {
+export async function getDashboard(rangeDays: 1 | 7 | 30 | 90 | null) {
   const [summary, revenue, products, activity] = await Promise.all([
     pool.query<{
       total_revenue: number;
       today_revenue: number;
+      yesterday_revenue: number;
+      day_before_revenue: number;
       total_orders: number;
       today_orders: number;
+      yesterday_orders: number;
+      day_before_orders: number;
       pending_payments: number;
+      pending_paise: number;
       successful_payments: number;
       total_products: number;
+      active_products: number;
       low_stock_products: number;
+      low_stock_threshold: number;
       failed_payments: number;
       refunded_paise: number;
     }>(
       `WITH settings AS (
-         SELECT COALESCE((SELECT low_stock_threshold FROM store_settings WHERE id = 'default'), 10) AS threshold
+         SELECT COALESCE((SELECT low_stock_threshold FROM store_settings WHERE id = 'default'), 10) AS low_stock_threshold
+       ), payment_totals AS (
+         SELECT
+           COALESCE(sum(amount_paise - refunded_amount_paise) FILTER (WHERE status IN ('paid','refunded')), 0)::int AS total_revenue,
+           COALESCE(sum(amount_paise - refunded_amount_paise) FILTER (WHERE status IN ('paid','refunded') AND paid_at >= CURRENT_DATE), 0)::int AS today_revenue,
+           COALESCE(sum(amount_paise - refunded_amount_paise) FILTER (WHERE status IN ('paid','refunded') AND paid_at >= CURRENT_DATE - 1 AND paid_at < CURRENT_DATE), 0)::int AS yesterday_revenue,
+           COALESCE(sum(amount_paise - refunded_amount_paise) FILTER (WHERE status IN ('paid','refunded') AND paid_at >= CURRENT_DATE - 2 AND paid_at < CURRENT_DATE - 1), 0)::int AS day_before_revenue,
+           count(*) FILTER (WHERE status = 'pending')::int AS pending_payments,
+           COALESCE(sum(amount_paise) FILTER (WHERE status = 'pending'), 0)::int AS pending_paise,
+           count(*) FILTER (WHERE status IN ('paid','refunded'))::int AS successful_payments,
+           count(*) FILTER (WHERE status = 'failed')::int AS failed_payments,
+           COALESCE(sum(refunded_amount_paise), 0)::int AS refunded_paise
+         FROM payments
+       ), order_totals AS (
+         SELECT count(*)::int AS total_orders,
+                count(*) FILTER (WHERE created_at >= CURRENT_DATE)::int AS today_orders,
+                count(*) FILTER (WHERE created_at >= CURRENT_DATE - 1 AND created_at < CURRENT_DATE)::int AS yesterday_orders,
+                count(*) FILTER (WHERE created_at >= CURRENT_DATE - 2 AND created_at < CURRENT_DATE - 1)::int AS day_before_orders
+         FROM orders
+       ), product_totals AS (
+         SELECT count(*)::int AS total_products,
+                count(*) FILTER (WHERE active)::int AS active_products,
+                count(*) FILTER (WHERE active AND stock_quantity <= settings.low_stock_threshold)::int AS low_stock_products
+         FROM products CROSS JOIN settings
        )
-       SELECT
-         COALESCE((SELECT sum(amount_paise - refunded_amount_paise)::bigint FROM payments WHERE status IN ('paid','refunded')), 0)::int AS total_revenue,
-         COALESCE((SELECT sum(amount_paise - refunded_amount_paise)::bigint FROM payments WHERE status IN ('paid','refunded') AND paid_at >= CURRENT_DATE), 0)::int AS today_revenue,
-         (SELECT count(*)::int FROM orders) AS total_orders,
-         (SELECT count(*)::int FROM orders WHERE created_at >= CURRENT_DATE) AS today_orders,
-         (SELECT count(*)::int FROM payments WHERE status = 'pending') AS pending_payments,
-         (SELECT count(*)::int FROM payments WHERE status IN ('paid','refunded')) AS successful_payments,
-         (SELECT count(*)::int FROM products) AS total_products,
-         (SELECT count(*)::int FROM products, settings WHERE active = true AND stock_quantity <= settings.threshold) AS low_stock_products,
-         (SELECT count(*)::int FROM payments WHERE status = 'failed') AS failed_payments,
-         COALESCE((SELECT sum(refunded_amount_paise)::bigint FROM payments), 0)::int AS refunded_paise`,
+       SELECT * FROM payment_totals CROSS JOIN order_totals CROSS JOIN product_totals CROSS JOIN settings`,
     ),
     pool.query<{ day: string; revenue_paise: number; order_count: number }>(
       `SELECT to_char(days.day, 'YYYY-MM-DD') AS day,
@@ -170,24 +190,58 @@ export async function getDashboard(rangeDays: 7 | 30 | 90 | null) {
         GROUP BY days.day ORDER BY days.day`,
       [rangeDays],
     ),
-    pool.query<{ name: string; units: number; revenue_paise: number }>(
-      `SELECT oi.product_name AS name, sum(oi.quantity)::int AS units,
-              sum(oi.line_total_paise)::int AS revenue_paise
+    pool.query<{
+      id: string; name: string; units: number; revenue_paise: number;
+      stock_quantity: number; active: boolean; low_stock: boolean;
+    }>(
+      `WITH sales AS (
+         SELECT oi.product_id, sum(oi.quantity)::int AS units, sum(oi.line_total_paise)::int AS revenue_paise
          FROM order_items oi
-         JOIN orders o ON o.id = oi.order_id
-         JOIN payments p ON p.order_id = o.id AND p.status IN ('paid','refunded')
-        WHERE ($1::int IS NULL OR p.paid_at >= CURRENT_DATE - ($1::int - 1))
-        GROUP BY oi.product_name ORDER BY units DESC, name LIMIT 8`,
+         WHERE EXISTS (
+           SELECT 1 FROM payments pay
+           WHERE pay.order_id = oi.order_id AND pay.status IN ('paid','refunded')
+             AND ($1::int IS NULL OR pay.paid_at >= CURRENT_DATE - ($1::int - 1))
+         )
+         GROUP BY oi.product_id
+       ), settings AS (
+         SELECT COALESCE((SELECT low_stock_threshold FROM store_settings WHERE id = 'default'), 10) AS threshold
+       )
+       SELECT p.id, p.name, p.active, p.stock_quantity,
+              p.active AND p.stock_quantity <= settings.threshold AS low_stock,
+              COALESCE(s.units, 0) AS units, COALESCE(s.revenue_paise, 0) AS revenue_paise
+       FROM products p CROSS JOIN settings
+       LEFT JOIN sales s ON s.product_id = p.id
+       ORDER BY low_stock DESC,
+                CASE WHEN p.active AND p.stock_quantity <= settings.threshold THEN p.stock_quantity END,
+                units DESC, revenue_paise DESC, p.name, p.id`,
       [rangeDays],
     ),
-    pool.query<{ kind: string; title: string; detail: string; happened_at: Date }>(
-      `SELECT * FROM (
-         SELECT 'order' AS kind, o.reference AS title, o.status::text AS detail, o.created_at AS happened_at FROM orders o
-         UNION ALL
-         SELECT 'payment', COALESCE(p.razorpay_payment_id, o.reference), p.status::text, p.updated_at FROM payments p JOIN orders o ON o.id = p.order_id
-         UNION ALL
-         SELECT 'refund', COALESCE(r.razorpay_refund_id, r.id::text), r.status::text, r.updated_at FROM refunds r
-       ) activity ORDER BY happened_at DESC LIMIT 12`,
+    pool.query<{
+      kind: "order" | "payment" | "refund"; id: string; title: string; detail: string; happened_at: Date;
+      customer_name: string; amount_paise: number; products: string | null;
+    }>(
+      `WITH recent AS (
+         SELECT * FROM (
+           SELECT 'order' AS kind, id, id AS order_id, reference AS title, status::text AS detail,
+                  total_paise AS amount_paise, created_at AS happened_at FROM orders
+           UNION ALL
+           SELECT 'payment', id, order_id, razorpay_payment_id, status::text, amount_paise,
+                  COALESCE(CASE WHEN status IN ('paid','refunded') THEN paid_at WHEN status = 'failed' THEN failed_at END, updated_at)
+           FROM payments
+           UNION ALL
+           SELECT 'refund', r.id, p.order_id, COALESCE(r.razorpay_refund_id, r.id::text), r.status::text,
+                  r.amount_paise, COALESCE(r.processed_at, r.failed_at, r.updated_at)
+           FROM refunds r JOIN payments p ON p.id = r.payment_id
+         ) events ORDER BY happened_at DESC, kind, id LIMIT 10
+       )
+       SELECT e.kind, e.id, COALESCE(e.title, o.reference) AS title, e.detail, e.happened_at,
+              o.customer_name, e.amount_paise,
+              CASE WHEN e.kind = 'order' THEN (
+                SELECT string_agg(oi.quantity::text || ' × ' || oi.product_name, ', ' ORDER BY oi.product_name, oi.id)
+                FROM order_items oi WHERE oi.order_id = e.order_id
+              ) END AS products
+       FROM recent e JOIN orders o ON o.id = e.order_id
+       ORDER BY e.happened_at DESC, e.kind, e.id`,
     ),
   ]);
   return {

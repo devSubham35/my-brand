@@ -9,6 +9,7 @@ const labels: Record<string, string> = {
   delivered: "Delivered",
   cancelled: "Cancelled",
   expired: "Expired",
+  processed: "Processed",
   pending: "Pending",
   paid: "Paid",
   failed: "Failed",
@@ -19,6 +20,7 @@ const success = "border-emerald-200 bg-emerald-100 text-emerald-900";
 const stopped = "border-rose-200 bg-rose-100 text-rose-900";
 const badges: Record<string, [typeof CircleCheck, string]> = {
   paid: [CircleCheck, success],
+  processed: [CircleCheck, success],
   delivered: [PackageCheck, success],
   confirmed: [CircleCheck, "border-blue-200 bg-blue-100 text-blue-900"],
   processing: [RefreshCw, "border-orange-200 bg-orange-100 text-orange-900"],
